@@ -16,19 +16,19 @@ mongoose.connection.once("open", () => {
 });
 
 const storage = multer.diskStorage({
-	destination: function (req, file, cb) {
-		cb(null, path.join(__dirname, "../../uploads"));
-	},
+	// destination: function (req, file, cb) {
+	// 	cb(null, path.join(__dirname, "../../uploads"));
+	// },
 	filename: function (req, file, cb) {
-		const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-		cb(null, uniqueSuffix + '-' + file.originalname);
-	}
+		const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+		cb(null, uniqueSuffix + "-" + file.originalname);
+	},
 });
 const upload = multer({
 	storage: storage,
 	limits: { fileSize: 1024 * 1024 * 1024 },
 	fileFilter: (req, file, cb) => {
-		console.log(file, "file")
+		console.log(file, "file");
 		const allowedTypes = [
 			"application/pdf",
 			"application/msword",
@@ -117,7 +117,11 @@ const uploadNote = async (req, res) => {
 			);
 			// Delete the file from disk after processing
 			fs.unlink(filePath, (err) => {
-				if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
+				if (err)
+					logger.error({
+						message: "Failed to delete temp file",
+						error: err.message,
+					});
 			});
 			res
 				.status(201)
@@ -129,7 +133,11 @@ const uploadNote = async (req, res) => {
 			});
 			// Delete the file from disk if error occurs
 			fs.unlink(filePath, (err) => {
-				if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
+				if (err)
+					logger.error({
+						message: "Failed to delete temp file",
+						error: err.message,
+					});
 			});
 			res.status(500).json({ message: "Failed to process uploaded file" });
 		}
@@ -142,7 +150,11 @@ const uploadNote = async (req, res) => {
 		});
 		// Delete the file from disk if error occurs
 		fs.unlink(filePath, (err) => {
-			if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
+			if (err)
+				logger.error({
+					message: "Failed to delete temp file",
+					error: err.message,
+				});
 		});
 		res.status(500).json({ message: "Failed to upload file" });
 	});
