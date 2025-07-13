@@ -8,20 +8,15 @@ const { rateLimiter } = require("./middlewares/rateLimiter");
 const { requestLogger } = require("./middlewares/requestLogger");
 
 const app = express();
-
+const allowedOrigin = "https://flashmind1.netlify.app";
 app.use(
 	cors({
-		origin: config.FRONTEND_URL,
+		origin: allowedOrigin,
 		credentials: true,
 		methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
 		allowedHeaders: ["Content-Type", "Authorization"],
 	})
 );
-
-app.options("*", cors({
-	origin: config.FRONTEND_URL,
-	credentials: true,
-}));
 
 app.use(requestLogger);
 app.use(helmet());
