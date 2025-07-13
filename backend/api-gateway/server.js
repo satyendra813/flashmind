@@ -18,10 +18,13 @@ app.use(
 	})
 );
 
-app.options("*", cors({
-	origin: config.FRONTEND_URL,
-	credentials: true,
-}));
+app.options(
+	"*",
+	cors({
+		origin: config.FRONTEND_URL,
+		credentials: true,
+	})
+);
 
 app.use(requestLogger);
 app.use(helmet());
@@ -33,7 +36,7 @@ app.use(rateLimiter);
 
 app.use("/", mainRouter);
 
-app.listen(config.PORT, () => {
+app.listen(config.PORT, "0.0.0.0", () => {
 	logger.info(`API Gateway running on port ${config.PORT}`);
 });
 
