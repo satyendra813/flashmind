@@ -18,13 +18,10 @@ app.use(
 	})
 );
 
-app.options(
-	"*",
-	cors({
-		origin: config.FRONTEND_URL,
-		credentials: true,
-	})
-);
+app.options("*", cors({
+	origin: config.FRONTEND_URL,
+	credentials: true,
+}));
 
 app.use(requestLogger);
 app.use(helmet());
