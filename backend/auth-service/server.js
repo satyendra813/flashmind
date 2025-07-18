@@ -35,7 +35,7 @@ const PORT = process.env.AUTH_PORT;
 
 connectDB()
 	.then(() => {
-		app.listen(PORT, "0.0.0.0", () => {
+		app.listen(PORT, () => {
 			logger.info(`Auth service running on port ${PORT}`);
 		});
 	})

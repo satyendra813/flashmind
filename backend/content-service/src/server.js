@@ -29,7 +29,7 @@ mongoose
 	.then(() => {
 		logger.info("Content service connected to MongoDB");
 
-		app.listen(config.port, "0.0.0.0", () => {
+		app.listen(config.port, () => {
 			logger.info(`Content service running on port ${config.port}`);
 		});
 	})
