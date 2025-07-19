@@ -52,7 +52,9 @@ const generateQuiz = async (req, res) => {
 	prompt += `\nMake sure questions are educational, clear, and test understanding of the content.\nReturn only the JSON array, no additional text.`;
 
 	try {
-		const questions = await geminiService.generateContent(prompt);
+		const questions = await geminiService.generateContent(prompt, {
+			useBatching: true, batchSize: 12, targetCount: options.numberOfQuestions + 1
+		});
 		logger.info(`Successfully generated ${questions.length} quiz questions.`);
 		res.status(200).json({ questions });
 	} catch (error) {
