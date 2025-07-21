@@ -4,18 +4,22 @@ const logger = require("../utils/logger");
 
 const apiClient = axios.create({
 	baseURL: `${config.aiServiceUrl}/api/ai`,
-	timeout: 60000,
+	timeout: 1200000,
 });
 
 const generateQuizFromAI = async (content, options) => {
 	try {
 		logger.info("Sending request to AI service to generate quiz.");
-		const response = await apiClient.post("/quiz", { content, options }, {
-			timeout: 180000, // Extended to 2 minutes for moderate sizes
-			maxContentLength: Infinity,
-			maxBodyLength: Infinity
-		});
-		console.log(response.data.questions, "response.data.questions")
+		const response = await apiClient.post(
+			"/quiz",
+			{ content, options },
+			{
+				timeout: 1200000, // Extended to 20 minutes for moderate sizes
+				maxContentLength: Infinity,
+				maxBodyLength: Infinity,
+			}
+		);
+		console.log(response.data.questions, "response.data.questions");
 		logger.info("Received quiz data from AI service.");
 		return response.data.questions || [];
 	} catch (error) {
@@ -45,9 +49,12 @@ const generateFlashcardsFromAI = async (content, options) => {
 const generateExplanationFromAI = async (questions, answers) => {
 	try {
 		logger.info("Sending request to AI service to generate explanation.");
-		const response = await apiClient.post("/quiz/explanation", { questions, answers });
+		const response = await apiClient.post("/quiz/explanation", {
+			questions,
+			answers,
+		});
 		logger.info("Received explanation from AI service.");
-		console.log(response.data, "explanation")
+		console.log(response.data, "explanation");
 		return response.data.explanation || [];
 	} catch (error) {
 		logger.error({
