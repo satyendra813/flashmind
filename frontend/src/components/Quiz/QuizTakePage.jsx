@@ -140,10 +140,10 @@ const QuizTakePage = () => {
 						restoredAnswers.length > 0
 							? restoredAnswers
 							: new Array(response.data.quiz.questions.length).fill({
-								en: "",
-								hi: "",
-								key: "",
-							})
+									en: "",
+									hi: "",
+									key: "",
+							  })
 					);
 					setMarkedForReview(
 						new Array(response.data.quiz.questions.length).fill(false)
@@ -151,10 +151,10 @@ const QuizTakePage = () => {
 					setTimeLeft(
 						session.timeTaken
 							? Math.max(
-								response.data.quiz.timeLimit * 60 -
-								parseInt(session.timeTaken),
-								1
-							)
+									response.data.quiz.timeLimit * 60 -
+										parseInt(session.timeTaken),
+									1
+							  )
 							: response.data.quiz.timeLimit * 60
 					);
 					setQuizStartTime(Date.now());
@@ -721,8 +721,9 @@ const QuizTakePage = () => {
 					/>
 				</div>
 				<div
-					className={`d-flex align-items-center position-relative ${showAllNav ? "border rounded p-3 justify-content-center" : ""
-						}`}
+					className={`d-flex align-items-center position-relative ${
+						showAllNav ? "border rounded p-3 justify-content-center" : ""
+					}`}
 					style={{ minHeight: 56 }}
 				>
 					{/* Left Scroll Button - shown only when NOT in showAll mode */}
@@ -745,10 +746,11 @@ const QuizTakePage = () => {
 					{/* Scrollable Nav / Grid Nav */}
 					<div
 						ref={navScrollRef}
-						className={`gap-2 align-items-center ${showAllNav
+						className={`gap-2 align-items-center ${
+							showAllNav
 								? "d-flex flex-wrap justify-content-center"
 								: "flex-nowrap d-flex"
-							}`}
+						}`}
 						style={{
 							overflowX: showAllNav ? "hidden" : "auto",
 							WebkitOverflowScrolling: "touch",
@@ -781,14 +783,15 @@ const QuizTakePage = () => {
 										isCurrent
 											? "primary"
 											: isMarked
-												? "warning"
-												: answered
-													? "success"
-													: "outline-secondary"
+											? "warning"
+											: answered
+											? "success"
+											: "outline-secondary"
 									}
 									size="sm"
-									className={`rounded-circle fw-bold border-2 ${isCurrent ? "shadow" : ""
-										}`}
+									className={`rounded-circle fw-bold border-2 ${
+										isCurrent ? "shadow" : ""
+									}`}
 									style={{
 										width: 40,
 										height: 40,
@@ -807,8 +810,8 @@ const QuizTakePage = () => {
 										isMarked
 											? "Marked for review"
 											: answered
-												? "Answered"
-												: "Unanswered"
+											? "Answered"
+											: "Unanswered"
 									}
 									draggable={false}
 									data-question-index={idx} // Add data attribute
@@ -856,16 +859,17 @@ const QuizTakePage = () => {
 			{currentQuestion && (
 				// Attach touch handlers and animation classes only if touch device
 				<div
-					className={`mb-3 ${isAnimating && swipeDirection
+					className={`mb-3 ${
+						isAnimating && swipeDirection
 							? `swipe-animate swipe-${swipeDirection}`
 							: ""
-						}`}
+					}`}
 					{...(isTouchDevice
 						? {
-							onTouchStart: handleTouchStart,
-							onTouchMove: handleTouchMove,
-							onTouchEnd: handleTouchEnd,
-						}
+								onTouchStart: handleTouchStart,
+								onTouchMove: handleTouchMove,
+								onTouchEnd: handleTouchEnd,
+						  }
 						: {})}
 					onAnimationEnd={isAnimating ? handleAnimationEnd : undefined}
 				>
@@ -925,12 +929,12 @@ const QuizTakePage = () => {
 					disabled={submitLoading}
 				>
 					{submitLoading &&
-						currentQuestionIndex ===
+					currentQuestionIndex ===
 						(quizSession?.quiz?.questions?.length || 1) - 1 ? (
 						<Spinner size="sm" animation="border" className="me-2" />
 					) : null}
 					{currentQuestionIndex ===
-						(quizSession?.quiz?.questions?.length || 1) - 1
+					(quizSession?.quiz?.questions?.length || 1) - 1
 						? "Submit Quiz"
 						: "Next"}
 				</Button>

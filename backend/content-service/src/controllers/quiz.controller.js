@@ -63,17 +63,11 @@ const generateQuiz = async (req, res) => {
 		} else if (source === "custom") {
 			if (!customPrompt.trim()) {
 				logger.warn(`Custom prompt is required for custom quiz generation.`);
-				return res
-					.status(400)
-					.json({ message: "Custom quiz requirement is required" });
+				return res.status(400).json({ message: "Custom quiz requirement is required" });
 			}
 			if (!req.body.title || !req.body.title.trim()) {
-				logger.warn(
-					`Custom quiz title is required for custom quiz generation.`
-				);
-				return res
-					.status(400)
-					.json({ message: "Custom quiz title is required" });
+				logger.warn(`Custom quiz title is required for custom quiz generation.`);
+				return res.status(400).json({ message: "Custom quiz title is required" });
 			}
 			content = customPrompt;
 			title = req.body.title.trim();
@@ -98,7 +92,7 @@ const generateQuiz = async (req, res) => {
 
 		if (aiQuestions.length === 0) {
 			logger.warn("AI service returned 0 questions. Creating a fallback.");
-			throw new Error("AI service returned 0 questions.");
+			throw new Error('AI service returned 0 questions.')
 		}
 
 		const quiz = new Quiz({
@@ -187,12 +181,10 @@ const startQuizSession = async (req, res) => {
 				userId: req.userId,
 				isCompleted: false,
 			});
-			console.log("resume session");
+			console.log("resume session")
 			if (existingSession) {
 				// If we found a valid session, ensure the quiz document is up-to-date.
-				if (
-					quiz.activeSessionId?.toString() !== existingSession._id.toString()
-				) {
+				if (quiz.activeSessionId?.toString() !== existingSession._id.toString()) {
 					quiz.status = "inprogress";
 					quiz.activeSessionId = existingSession._id;
 					await quiz.save();
@@ -200,16 +192,16 @@ const startQuizSession = async (req, res) => {
 				logger.info(
 					`Resuming existing quiz session, sessionId: ${existingSession._id}`
 				);
-				console.log("start session");
+				console.log("start session")
 				return res.json({
 					message: "Quiz session resumed",
 					sessionId: existingSession._id,
 					quiz,
-					existingSession: existingSession,
+					existingSession: existingSession
 				});
 			}
 		}
-		console.log("new session");
+		console.log("new session")
 		// No valid session to resume, create a new one.
 		const session = new QuizSession({
 			userId: req.userId,
@@ -267,7 +259,7 @@ const completeQuizSession = async (req, res) => {
 
 		let correctAnswers = 0;
 		const processedAnswers = quiz.questions.map((question, index) => {
-			const answerObj = answers?.find((a) => a.questionIndex === index) || {};
+			const answerObj = answers?.find(a => a.questionIndex === index) || {};
 			const userAnswerKey = answerObj.userAnswerKey || "";
 			const isCorrect = userAnswerKey === question.correctAnswerKey;
 			if (isCorrect) correctAnswers++;
@@ -275,17 +267,16 @@ const completeQuizSession = async (req, res) => {
 				questionIndex: index,
 				userAnswerKey,
 				isCorrect,
-				timeSpent:
-					typeof answerObj.timeSpent === "number" ? answerObj.timeSpent : 0,
+				timeSpent: typeof answerObj.timeSpent === "number" ? answerObj.timeSpent : 0,
 			};
 		});
 
 		const score = Math.round((correctAnswers / quiz.questions.length) * 100);
 		// Use provided timeTaken or sum of timeSpent
-		const totalTimeTaken =
-			typeof timeTaken === "number"
-				? timeTaken
-				: processedAnswers.reduce((sum, a) => sum + (a.timeSpent || 0), 0);
+		const totalTimeTaken = typeof timeTaken === "number"
+			? timeTaken
+			: processedAnswers.reduce((sum, a) => sum + (a.timeSpent || 0), 0);
+
 
 		session.answers = processedAnswers;
 		session.score = score;
@@ -295,7 +286,7 @@ const completeQuizSession = async (req, res) => {
 		session.completedAt = new Date();
 		session.isCompleted = true;
 		quiz.isCompleted = true;
-		quiz.status = "completed";
+		quiz.status = 'completed';
 		quiz.activeSessionId = null;
 		await session.save();
 		await quiz.save();
@@ -327,7 +318,7 @@ const getQuizResults = async (req, res) => {
 		const sessions = await QuizSession.find({
 			quizId: req.params.id,
 			userId: req.userId,
-			isCompleted: true,
+			isCompleted: true
 		}).sort({ completedAt: -1 });
 		if (sessions.length === 0) {
 			logger.info(`No quiz results found for quizId: ${req.params.id}`);
@@ -401,10 +392,7 @@ const deleteQuiz = async (req, res) => {
 const getSessionHistory = async (req, res) => {
 	try {
 		logger.info(`Fetching session history for user: ${req.userId}`);
-		const sessions = await QuizSession.find({
-			userId: req.userId,
-			isCompleted: true,
-		})
+		const sessions = await QuizSession.find({ userId: req.userId, isCompleted: true })
 			.populate("quizId", "title")
 			.sort({ completedAt: -1 })
 			.limit(20);
@@ -434,9 +422,7 @@ const getQuizExplanation = async (req, res) => {
 			userId: req.userId,
 		});
 		if (!session) {
-			logger.warn(
-				`Quiz session not found for explanation, sessionId: ${req.params.sessionId}`
-			);
+			logger.warn(`Quiz session not found for explanation, sessionId: ${req.params.sessionId}`);
 			return res.status(404).json({ message: "Quiz session not found" });
 		}
 		// Build explanation array from quiz.questions
@@ -472,7 +458,7 @@ const saveQuizProgress = async (req, res) => {
 			_id: sessionId,
 			quizId: id,
 			userId: req.userId,
-			isCompleted: false,
+			isCompleted: false
 		});
 		if (!session) return res.status(404).json({ message: "Session not found" });
 
@@ -480,16 +466,13 @@ const saveQuizProgress = async (req, res) => {
 		session.timeTaken = timeTaken;
 		await session.save();
 
-		quiz.status = "inprogress";
+		quiz.status = 'inprogress';
 		quiz.activeSessionId = sessionId;
 		await quiz.save();
 
 		res.json({ message: "Progress saved" });
 	} catch (error) {
-		logger.error({
-			message: "Error saving quiz progress",
-			error: error.message,
-		});
+		logger.error({ message: "Error saving quiz progress", error: error.message });
 		res.status(500).json({ message: "Server error saving progress" });
 	}
 };
