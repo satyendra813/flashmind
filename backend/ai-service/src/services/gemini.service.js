@@ -247,8 +247,14 @@ const _fixAndParseJson = async (text) => {
  * @throws {Error} Throws an error if the AI call fails or the response cannot be parsed into valid JSON.
  */
 const generateTextFromImage = async (prompt, image, mimeType) => {
-	const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
+	// const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const model = genAI.getGenerativeModel({
+				model: "gemini-1.5-flash",
+				generationConfig: {
+					temperature: 0.4,
+					topP: 0.9,
+				},
+			});
 	const imagePart = {
 		inlineData: {
 			data: image,
