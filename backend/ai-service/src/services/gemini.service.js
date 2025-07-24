@@ -16,7 +16,7 @@ const _prepareContentForPrompt = (content) => {
 	if (!content) {
 		return "";
 	}
-	if (typeof content === 'object' && content !== null) {
+	if (typeof content === "object" && content !== null) {
 		const parts = [];
 		if (content.englishNoteContent && content.englishNoteContent.trim()) {
 			parts.push(`English Content:\n${content.englishNoteContent.trim()}`);
@@ -24,9 +24,9 @@ const _prepareContentForPrompt = (content) => {
 		if (content.hindiNoteContent && content.hindiNoteContent.trim()) {
 			parts.push(`Hindi Content:\n${content.hindiNoteContent.trim()}`);
 		}
-		return parts.join('\n\n---\n\n');
+		return parts.join("\n\n---\n\n");
 	}
-	if (typeof content === 'string') {
+	if (typeof content === "string") {
 		return content.trim();
 	}
 	return "";
@@ -41,7 +41,7 @@ const _createContentConstraint = (contentString) => {
 	if (contentString && contentString.length > 0) {
 		return `\nAll questions and answers MUST be derived exclusively from the following text. Do not use any external knowledge.\n\nText:\n"""\n${contentString}\n"""`;
 	}
-	return '';
+	return "";
 };
 
 /**
@@ -53,39 +53,59 @@ const _createContentConstraint = (contentString) => {
  */
 const generateContent = async (basePrompt, totalQuestions, content) => {
 	const preparedContentString = _prepareContentForPrompt(content);
-	const contentConstraintPrompt = _createContentConstraint(preparedContentString);
+	const contentConstraintPrompt = _createContentConstraint(
+		preparedContentString
+	);
 
 	// --- NEW: "Max Generation" Mode ---
 	if (!totalQuestions || totalQuestions <= 0) {
-		logger.info('totalQuestions is not set. Attempting to generate maximum possible questions from content.');
+		logger.info(
+			"totalQuestions is not set. Attempting to generate maximum possible questions from content."
+		);
 
 		if (!preparedContentString) {
-			logger.warn('Cannot generate max questions because no content was provided. Returning empty array.');
+			logger.warn(
+				"Cannot generate max questions because no content was provided. Returning empty array."
+			);
 			return [];
 		}
 
 		// A special prompt to instruct the AI to be exhaustive.
 		const maxQuestionsPrompt = `Your task is to generate the maximum number of high-quality, unique quiz questions possible from the text provided below. Cover all significant facts, concepts, and details. Do not create trivial questions. ${basePrompt}${contentConstraintPrompt}`;
-		
+
 		// Use a single, direct request for this task.
 		return await _executeModelRequest(maxQuestionsPrompt, 100); // Expecting a large number
 	} else {
 		// --- Original Logic for a specific number of questions ---
 		if (totalQuestions <= DIRECT_GENERATION_THRESHOLD) {
-			logger.info(`Generating ${totalQuestions} questions via single direct request.`);
+			logger.info(
+				`Generating ${totalQuestions} questions via single direct request.`
+			);
 			const fullPrompt = `Generate exactly ${totalQuestions} unique quiz questions. ${basePrompt}${contentConstraintPrompt}`;
 			return await _executeModelRequest(fullPrompt, totalQuestions);
 		} else {
 			if (!preparedContentString) {
-				logger.warn(`Topic-Based Generation requires content to generate ${totalQuestions} questions. Falling back to simple batching.`);
-				return await _generateInBatches_Fallback(basePrompt, totalQuestions, 20, preparedContentString);
+				logger.warn(
+					`Topic-Based Generation requires content to generate ${totalQuestions} questions. Falling back to simple batching.`
+				);
+				return await _generateInBatches_Fallback(
+					basePrompt,
+					totalQuestions,
+					20,
+					preparedContentString
+				);
 			}
-			logger.info(`Question count (${totalQuestions}) is high. Using Topic-Based Generation strategy.`);
-			return await _generateByTopic(basePrompt, totalQuestions, preparedContentString);
+			logger.info(
+				`Question count (${totalQuestions}) is high. Using Topic-Based Generation strategy.`
+			);
+			return await _generateByTopic(
+				basePrompt,
+				totalQuestions,
+				preparedContentString
+			);
 		}
 	}
 };
-
 
 /**
  * Generates questions by first identifying topics from the content string.
@@ -106,39 +126,60 @@ const _generateByTopic = async (basePrompt, targetCount, contentString) => {
 		const topicPrompt = `Based on the following content, identify ${numTopics} distinct topics, themes, or key subject areas that can be used to create quiz questions. Return the topics as a simple JSON array of strings.\n\nExample: ["Topic A", "Topic B", "Topic C"]\n\nContent:\n"""\n${contentString}\n"""`;
 
 		const topicResponse = await _executeModelRequest(topicPrompt, 1, false);
-		const topics = Array.isArray(topicResponse) ? topicResponse : JSON.parse(topicResponse);
+		const topics = Array.isArray(topicResponse)
+			? topicResponse
+			: JSON.parse(topicResponse);
 
 		if (!topics || topics.length === 0) {
 			throw new Error("Failed to extract any topics from the content.");
 		}
-		logger.info(`Successfully extracted ${topics.length} topics. Now generating questions for each.`);
+		logger.info(
+			`Successfully extracted ${topics.length} topics. Now generating questions for each.`
+		);
 
 		for (let i = 0; i < topics.length; i++) {
 			const topic = topics[i];
-			logger.info(`--- Generating questions for Topic ${i + 1}/${topics.length}: "${topic}" ---`);
+			logger.info(
+				`--- Generating questions for Topic ${i + 1}/${
+					topics.length
+				}: "${topic}" ---`
+			);
 
 			const questionPrompt = `Generate exactly ${questionsPerTopic} unique quiz questions **specifically about the following topic: "${topic}"**.
 ${basePrompt}${contentConstraintPrompt}`;
 
 			try {
-				const batchQuestions = await _executeModelRequest(questionPrompt, questionsPerTopic);
+				const batchQuestions = await _executeModelRequest(
+					questionPrompt,
+					questionsPerTopic
+				);
 				allQuestions.push(...batchQuestions);
-				logger.info(`✓ Added ${batchQuestions.length} questions for "${topic}". Total: ${allQuestions.length}`);
+				logger.info(
+					`✓ Added ${batchQuestions.length} questions for "${topic}". Total: ${allQuestions.length}`
+				);
 			} catch (batchError) {
-				logger.error(`✗ Failed to generate questions for topic "${topic}". Skipping. Error: ${batchError.message}`);
+				logger.error(
+					`✗ Failed to generate questions for topic "${topic}". Skipping. Error: ${batchError.message}`
+				);
 			}
 			if (i < topics.length - 1) {
-				await new Promise(resolve => setTimeout(resolve, 1500));
+				await new Promise((resolve) => setTimeout(resolve, 1500));
 			}
 		}
 
-		logger.info(`Topic-based generation complete. Total questions: ${allQuestions.length}`);
+		logger.info(
+			`Topic-based generation complete. Total questions: ${allQuestions.length}`
+		);
 		return allQuestions.slice(0, targetCount);
-
 	} catch (error) {
 		logger.error(`Topic-based generation failed: ${error.message}.`);
 		logger.warn("Falling back to the simple batching method.");
-		return await _generateInBatches_Fallback(basePrompt, targetCount, 20, contentString);
+		return await _generateInBatches_Fallback(
+			basePrompt,
+			targetCount,
+			20,
+			contentString
+		);
 	}
 };
 
@@ -164,12 +205,19 @@ const _executeModelRequest = async (prompt, expectedCount, fixJson = true) => {
 
 			logger.info(`Calling Gemini AI (Attempt ${attempt}/${MAX_RETRIES}).`);
 			const result = await model.generateContent(prompt);
-			const text = result.response.text().replace(/```json|```/g, "").trim();
+			const text = result.response
+				.text()
+				.replace(/```json|```/g, "")
+				.trim();
 
 			if (!text) throw new Error("Received an empty response from the AI.");
 
-			const parsedResponse = fixJson ? await _fixAndParseJson(text) : JSON.parse(text);
-			const items = Array.isArray(parsedResponse) ? parsedResponse : [parsedResponse];
+			const parsedResponse = fixJson
+				? await _fixAndParseJson(text)
+				: JSON.parse(text);
+			const items = Array.isArray(parsedResponse)
+				? parsedResponse
+				: [parsedResponse];
 
 			if (items.length > 0) {
 				return items;
@@ -182,7 +230,7 @@ const _executeModelRequest = async (prompt, expectedCount, fixJson = true) => {
 			if (attempt < MAX_RETRIES) {
 				const delay = 1500 * attempt;
 				logger.info(`Retrying in ${delay / 1000}s...`);
-				await new Promise(resolve => setTimeout(resolve, delay));
+				await new Promise((resolve) => setTimeout(resolve, delay));
 			}
 		}
 	}
@@ -197,15 +245,25 @@ const _executeModelRequest = async (prompt, expectedCount, fixJson = true) => {
  * @param {string} contentString - The prepared source content string.
  * @returns {Promise<Array>}
  */
-const _generateInBatches_Fallback = async (basePrompt, targetCount, batchSize, contentString) => {
+const _generateInBatches_Fallback = async (
+	basePrompt,
+	targetCount,
+	batchSize,
+	contentString
+) => {
 	// ... This function remains unchanged ...
-	logger.warn("Executing fallback batch generation. Question diversity may be lower.");
+	logger.warn(
+		"Executing fallback batch generation. Question diversity may be lower."
+	);
 	const totalBatches = Math.ceil(targetCount / batchSize);
 	const allQuestions = [];
 	const contentConstraintPrompt = _createContentConstraint(contentString);
 
 	for (let i = 0; i < totalBatches; i++) {
-		const questionsInBatch = Math.min(batchSize, targetCount - allQuestions.length);
+		const questionsInBatch = Math.min(
+			batchSize,
+			targetCount - allQuestions.length
+		);
 		if (questionsInBatch <= 0) break;
 
 		const batchPrompt = `You are creating a large, DIVERSE quiz set in parts.
@@ -214,7 +272,10 @@ This is PART ${i + 1} of ${totalBatches}.
 Generate ${questionsInBatch} unique questions based on these rules:
 ${basePrompt}${contentConstraintPrompt}`;
 		try {
-			const batchQuestions = await _executeModelRequest(batchPrompt, questionsInBatch);
+			const batchQuestions = await _executeModelRequest(
+				batchPrompt,
+				questionsInBatch
+			);
 			allQuestions.push(...batchQuestions);
 		} catch (error) {
 			logger.error(`Fallback Batch ${i + 1} failed and will be skipped.`);
@@ -256,19 +317,25 @@ const _fixAndParseJson = async (text) => {
 		if (firstOpen === -1) {
 			throw new Error("No JSON start token '[' or '{' found.");
 		}
-		const matchingClose = syntaxFixedText[firstOpen] === '{' ? '}' : ']';
+		const matchingClose = syntaxFixedText[firstOpen] === "{" ? "}" : "]";
 		const lastClose = syntaxFixedText.lastIndexOf(matchingClose);
 		if (lastClose > firstOpen) {
 			const jsonCandidate = syntaxFixedText.substring(firstOpen, lastClose + 1);
 			return JSON.parse(jsonCandidate);
 		} else {
-			throw new Error("Could not find a matching closing token for the JSON structure.");
+			throw new Error(
+				"Could not find a matching closing token for the JSON structure."
+			);
 		}
 	} catch (e) {
 		logger.warn(`Final extraction logic failed. Error: ${e.message}`);
-		logger.debug(`Original text that failed all parsing attempts: ${originalText}`);
+		logger.debug(
+			`Original text that failed all parsing attempts: ${originalText}`
+		);
 	}
-	throw new Error("Failed to parse AI response as JSON after multiple attempts.");
+	throw new Error(
+		"Failed to parse AI response as JSON after multiple attempts."
+	);
 };
 
 /**
@@ -280,15 +347,23 @@ const _fixAndParseJson = async (text) => {
  */
 const generateTextFromImage = async (prompt, image, mimeType) => {
 	// ... This function remains unchanged ...
-	const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+	const model = genAI.getGenerativeModel({
+		model: "gemini-1.5-flash",
+		generationConfig: {
+			temperature: 0.4,
+			topP: 0.9,
+		},
+	});
 	const imagePart = {
 		inlineData: { data: image, mimeType },
 	};
 	try {
-		logger.info("Calling Gemini AI to analyze image and generate structured note.");
+		logger.info(
+			"Calling Gemini AI to analyze image and generate structured note."
+		);
 		const result = await model.generateContent([prompt, imagePart]);
 		const rawResponse = result.response.text();
-		if (!rawResponse || rawResponse.trim() === '') {
+		if (!rawResponse || rawResponse.trim() === "") {
 			logger.error("Image processing failed: AI returned an empty response.");
 			throw new Error("Received an empty response from the AI for the image.");
 		}
@@ -298,10 +373,11 @@ const generateTextFromImage = async (prompt, image, mimeType) => {
 		return jsonObject;
 	} catch (error) {
 		logger.error(`Image processing failed: ${error.message}`);
-		throw new Error("Failed to process image and generate structured note from AI service.");
+		throw new Error(
+			"Failed to process image and generate structured note from AI service."
+		);
 	}
 };
-
 
 module.exports = {
 	generateContent,
