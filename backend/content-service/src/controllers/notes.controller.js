@@ -20,15 +20,15 @@ const storage = multer.diskStorage({
 	// 	cb(null, path.join(__dirname, "../../uploads"));
 	// },
 	filename: function (req, file, cb) {
-		const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-		cb(null, uniqueSuffix + "-" + file.originalname);
-	},
+		const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+		cb(null, uniqueSuffix + '-' + file.originalname);
+	}
 });
 const upload = multer({
 	storage: storage,
 	limits: { fileSize: 100 * 1024 * 1024 }, // 100MB limit
 	fileFilter: (req, file, cb) => {
-		console.log(file, "file");
+		console.log(file, "file")
 		const allowedTypes = [
 			"application/pdf",
 			"application/msword",
@@ -52,14 +52,9 @@ const extractTextFromFile = async (buffer, mimetype) => {
 		if (mimetype.startsWith("image/") || mimetype === "application/pdf") {
 			logger.info(`Sending image/pdf to AI service for text extraction.`);
 			const base64Image = buffer.toString("base64");
-			const extractedText = await aiClient.generateNoteFromImage(
-				base64Image,
-				mimetype
-			);
+			const extractedText = await aiClient.generateNoteFromImage(base64Image, mimetype);
 			if (!extractedText) {
-				logger.warn(
-					"AI-based text extraction returned empty. Falling back to simple extraction for PDF."
-				);
+				logger.warn("AI-based text extraction returned empty. Falling back to simple extraction for PDF.");
 				return ""; // No fallback for images
 			}
 			return extractedText;
@@ -110,9 +105,7 @@ const uploadNote = async (req, res) => {
 			);
 			if (!extractedText) {
 				logger.warn("No text extracted from file.");
-				return res
-					.status(500)
-					.json({ message: "No text extracted from file." });
+				return res.status(500).json({ message: "No text extracted from file." });
 			}
 			const note = new Note({
 				userId: req.userId,
@@ -133,11 +126,7 @@ const uploadNote = async (req, res) => {
 			);
 			// Delete the file from disk after processing
 			fs.unlink(filePath, (err) => {
-				if (err)
-					logger.error({
-						message: "Failed to delete temp file",
-						error: err.message,
-					});
+				if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
 			});
 			res
 				.status(201)
@@ -149,11 +138,7 @@ const uploadNote = async (req, res) => {
 			});
 			// Delete the file from disk if error occurs
 			fs.unlink(filePath, (err) => {
-				if (err)
-					logger.error({
-						message: "Failed to delete temp file",
-						error: err.message,
-					});
+				if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
 			});
 			res.status(500).json({ message: "Failed to process uploaded file" });
 		}
@@ -166,11 +151,7 @@ const uploadNote = async (req, res) => {
 		});
 		// Delete the file from disk if error occurs
 		fs.unlink(filePath, (err) => {
-			if (err)
-				logger.error({
-					message: "Failed to delete temp file",
-					error: err.message,
-				});
+			if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
 		});
 		res.status(500).json({ message: "Failed to upload file" });
 	});

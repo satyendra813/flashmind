@@ -89,7 +89,6 @@ const Flashcards = () => {
 			setDecks(decksRes.data);
 			setNotes(notesRes.data.notes || []);
 		} catch (error) {
-			console.error("Error fetching data:", error);
 			toast.error("Failed to fetch data");
 		} finally {
 			setLoading(false);
@@ -113,9 +112,16 @@ const Flashcards = () => {
 				return;
 			}
 			setGenerateLoading(true);
+			const optionsToSend = { ...generateOptions };
+			if (generateOptions.source === "note") {
+				optionsToSend.numberOfCards = 0;
+				// If totalFlashcard is ever sent, set to 0
+				if (optionsToSend.totalFlashcard !== undefined)
+					optionsToSend.totalFlashcard = 0;
+			}
 			const response = await axios.post(
 				"/content/flashcards/generate",
-				generateOptions,
+				optionsToSend,
 				{
 					headers: {
 						Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -137,7 +143,6 @@ const Flashcards = () => {
 				customPrompt: "",
 			});
 		} catch (error) {
-			console.error("Generate flashcards error:", error);
 			toast.error("Failed to generate flashcards");
 		} finally {
 			setGenerateLoading(false);
@@ -166,7 +171,6 @@ const Flashcards = () => {
 				tags: [],
 			});
 		} catch (error) {
-			console.error("Create deck error:", error);
 			toast.error("Failed to create deck");
 		} finally {
 			setCreateDeckLoading(false);
@@ -190,7 +194,6 @@ const Flashcards = () => {
 				toast.success("Deck deleted successfully!");
 				fetchData();
 			} catch (error) {
-				console.error("Delete deck error:", error);
 				toast.error("Failed to delete deck");
 			} finally {
 				setDeleteDeckLoading(null);
@@ -239,7 +242,6 @@ const Flashcards = () => {
 			setShowEditCardModal(false);
 			setSelectedCard(null);
 		} catch (error) {
-			console.error("Update card error:", error);
 			toast.error("Failed to update card");
 		} finally {
 			setUpdateCardLoading(false);
@@ -259,7 +261,6 @@ const Flashcards = () => {
 				toast.success("Card deleted successfully!");
 				fetchData();
 			} catch (error) {
-				console.error("Delete card error:", error);
 				toast.error("Failed to delete card");
 			} finally {
 				setDeleteCardLoading(null);
@@ -603,6 +604,26 @@ const Flashcards = () => {
 								<option value="custom">Custom</option>
 							</Form.Select>
 						</Form.Group>
+						{generateOptions.source === "custom" && (
+							<Form.Group className="mb-3">
+								<Form.Label>Number of Cards</Form.Label>
+								<Form.Select
+									value={generateOptions.numberOfCards}
+									onChange={(e) =>
+										setGenerateOptions({
+											...generateOptions,
+											numberOfCards: parseInt(e.target.value),
+										})
+									}
+									disabled={generateLoading}
+								>
+									<option value={5}>5 cards</option>
+									<option value={10}>10 cards</option>
+									<option value={15}>15 cards</option>
+									<option value={20}>20 cards</option>
+								</Form.Select>
+							</Form.Group>
+						)}
 
 						{generateOptions.source === "note" ? (
 							<Form.Group className="mb-3">
@@ -680,25 +701,6 @@ const Flashcards = () => {
 							>
 								<option value="english">English</option>
 								<option value="hindi">Hindi</option>
-							</Form.Select>
-						</Form.Group>
-
-						<Form.Group className="mb-3">
-							<Form.Label>Number of Cards</Form.Label>
-							<Form.Select
-								value={generateOptions.numberOfCards}
-								onChange={(e) =>
-									setGenerateOptions({
-										...generateOptions,
-										numberOfCards: parseInt(e.target.value),
-									})
-								}
-								disabled={generateLoading}
-							>
-								<option value={5}>5 cards</option>
-								<option value={10}>10 cards</option>
-								<option value={15}>15 cards</option>
-								<option value={20}>20 cards</option>
 							</Form.Select>
 						</Form.Group>
 
