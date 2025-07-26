@@ -262,10 +262,61 @@ const generateNoteFromImage = async (req, res) => {
 	}
 };
 
+const convertLanguage = async (req, res) => {
+	const { content, sourceLanguage, targetLanguage } = req.body;
+
+	if (!content || !sourceLanguage || !targetLanguage) {
+		return res.status(400).json({ 
+			message: "Request must include content, sourceLanguage, and targetLanguage." 
+		});
+	}
+
+	if (!['english', 'hindi'].includes(sourceLanguage.toLowerCase()) || 
+		!['english', 'hindi'].includes(targetLanguage.toLowerCase())) {
+		return res.status(400).json({ 
+			message: "sourceLanguage and targetLanguage must be either 'english' or 'hindi'." 
+		});
+	}
+
+	logger.info({ 
+		message: "Received request to convert language", 
+		sourceLanguage, 
+		targetLanguage 
+	});
+
+	try {
+		// Use the dedicated convertLanguage method from the AI service
+		const translatedContent = await aiService.convertLanguage(content, sourceLanguage, targetLanguage);
+
+		if (!translatedContent) {
+			logger.warn("AI service returned no translated content.");
+			return res.status(500).json({ 
+				message: "The AI service failed to translate the content." 
+			});
+		}
+
+		logger.info("Successfully converted language.");
+		res.status(200).json({ 
+			translatedContent,
+			sourceLanguage,
+			targetLanguage
+		});
+
+	} catch (error) {
+		logger.error({
+			message: "Failed to convert language in controller",
+			error: error.message,
+		});
+		res.status(500).json({ 
+			message: "A critical error occurred in the AI translation service." 
+		});
+	}
+};
 
 module.exports = {
 	generateQuiz,
 	generateFlashcards,
 	generateExplanation,
 	generateNoteFromImage,
+	convertLanguage,
 };

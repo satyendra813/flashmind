@@ -578,7 +578,78 @@ const generateTextFromImage = async (prompt, image, mimeType) => {
 	}
 };
 
+/**
+ * Converts text from one language to another using AI translation.
+ * Specifically designed for Hindi-English translation with formatting preservation.
+ *
+ * @param {string} content The text content to translate
+ * @param {string} sourceLanguage The source language ('english' or 'hindi')
+ * @param {string} targetLanguage The target language ('english' or 'hindi')
+ * @returns {Promise<string>} The translated content
+ * @throws {Error} Throws an error if the translation fails
+ */
+const convertLanguage = async (content, sourceLanguage, targetLanguage) => {
+	if (!content || !sourceLanguage || !targetLanguage) {
+		throw new Error("Content, sourceLanguage, and targetLanguage are required");
+	}
+
+	if (!['english', 'hindi'].includes(sourceLanguage.toLowerCase()) ||
+		!['english', 'hindi'].includes(targetLanguage.toLowerCase())) {
+		throw new Error("sourceLanguage and targetLanguage must be either 'english' or 'hindi'");
+	}
+
+	const model = genAI.getGenerativeModel({
+		model: "gemini-1.5-flash",
+		generationConfig: {
+			temperature: 0.3, // Lower temperature for more consistent translation
+			topP: 0.9,
+			maxOutputTokens: 8192, // Increased for longer content
+		},
+	});
+
+	const prompt = `
+		You are an expert translator specializing in English and Hindi translation.
+
+		Your task is to translate the provided content from ${sourceLanguage} to ${targetLanguage}.
+
+		### Instructions:
+		1. Maintain the original formatting, structure, and meaning
+		2. Preserve any markdown formatting, headers, lists, and special formatting
+		3. Ensure the translation is natural and contextually appropriate
+		4. Keep technical terms accurate and consistent
+		5. Return only the translated content without any additional text or formatting
+		6. Do not add any explanations, comments, or markdown code blocks
+
+		### Content to translate:
+		${content}
+
+		### Output:
+		Return only the translated content in ${targetLanguage}.
+	`;
+
+	try {
+		logger.info(`Calling Gemini AI to translate from ${sourceLanguage} to ${targetLanguage}`);
+		const result = await model.generateContent(prompt);
+		const translatedText = result.response.text().trim();
+
+		if (!translatedText || translatedText === '') {
+			throw new Error("AI returned an empty translation");
+		}
+
+		// Remove any markdown code blocks if the AI added them
+		const cleanTranslation = translatedText.replace(/```[a-z]*\n?|\n?```/g, '').trim();
+
+		logger.info(`Successfully translated content from ${sourceLanguage} to ${targetLanguage}`);
+		return cleanTranslation;
+
+	} catch (error) {
+		logger.error(`Language conversion failed: ${error.message}`);
+		throw new Error(`Failed to translate content from ${sourceLanguage} to ${targetLanguage}`);
+	}
+};
+
 module.exports = {
 	generateContent,
 	generateTextFromImage,
+	convertLanguage,
 };

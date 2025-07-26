@@ -46,6 +46,27 @@ const upload = multer({
 	},
 }).single("file");
 
+const uploadMultiple = multer({
+	storage: storage,
+	limits: { fileSize: 100 * 1024 * 1024 }, // 100MB limit per file
+	fileFilter: (req, file, cb) => {
+		const allowedTypes = [
+			"application/pdf",
+			"application/msword",
+			"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			"text/plain",
+			"image/jpeg",
+			"image/png",
+			"image/gif",
+		];
+		if (allowedTypes.includes(file.mimetype)) {
+			cb(null, true);
+		} else {
+			cb(new Error("Invalid file type"), false);
+		}
+	},
+}).array("files", 10); // Allow up to 10 files
+
 const extractTextFromFile = async (buffer, mimetype) => {
 	logger.info(`Extracting text from file of type: ${mimetype}`);
 	try {
@@ -159,9 +180,20 @@ const uploadNote = async (req, res) => {
 
 const createManualNote = async (req, res) => {
 	try {
-		const { title, content, folder = "General", tags = [] } = req.body;
+		const {
+			title,
+			content,
+			folder = "General",
+			tags = [],
+			englishNoteContent,
+			hindiNoteContent,
+			primaryLanguage
+		} = req.body;
 		logger.info(`Creating manual note for user: ${req.userId}`);
-		if (!title || !content) {
+
+		// Check if we have content in any form
+		const hasContent = content || englishNoteContent || hindiNoteContent;
+		if (!title || !hasContent) {
 			logger.warn(
 				`Manual note creation failed for user: ${req.userId}. Missing title or content.`
 			);
@@ -169,13 +201,63 @@ const createManualNote = async (req, res) => {
 				.status(400)
 				.json({ message: "Title and content are required" });
 		}
-		const note = new Note({
+
+		let noteData = {
 			userId: req.userId,
 			title: title.trim(),
-			content: content.trim(),
 			folder,
 			tags,
-		});
+		};
+
+		// Handle content based on whether primaryLanguage is specified
+		if (primaryLanguage) {
+			// New structure with Hindi/English content
+			noteData.primaryLanguage = primaryLanguage;
+			noteData.englishNoteContent = englishNoteContent || "";
+			noteData.hindiNoteContent = hindiNoteContent || "";
+
+			// If only one language is provided, convert to the other using AI
+			if (primaryLanguage === 'english' && englishNoteContent && !hindiNoteContent) {
+				try {
+					const hindiContent = await aiClient.convertLanguage(
+						englishNoteContent.trim(),
+						'english',
+						'hindi'
+					);
+					if (hindiContent) {
+						noteData.hindiNoteContent = hindiContent;
+					}
+				} catch (conversionError) {
+					logger.error({
+						message: "Failed to convert English to Hindi during note creation",
+						error: conversionError.message,
+					});
+					// Continue without conversion if AI fails
+				}
+			} else if (primaryLanguage === 'hindi' && hindiNoteContent && !englishNoteContent) {
+				try {
+					const englishContent = await aiClient.convertLanguage(
+						hindiNoteContent.trim(),
+						'hindi',
+						'english'
+					);
+					if (englishContent) {
+						noteData.englishNoteContent = englishContent;
+					}
+				} catch (conversionError) {
+					logger.error({
+						message: "Failed to convert Hindi to English during note creation",
+						error: conversionError.message,
+					});
+					// Continue without conversion if AI fails
+				}
+			}
+		} else {
+			// Legacy structure with content field
+			noteData.content = content.trim();
+		}
+
+		const note = new Note(noteData);
 		await note.save();
 		logger.info(
 			`Manual note created successfully for user: ${req.userId}, noteId: ${note._id}`
@@ -198,6 +280,8 @@ const getAllNotes = async (req, res) => {
 			query.$or = [
 				{ title: { $regex: search, $options: "i" } },
 				{ content: { $regex: search, $options: "i" } },
+				{ englishNoteContent: { $regex: search, $options: "i" } },
+				{ hindiNoteContent: { $regex: search, $options: "i" } },
 				{ tags: { $in: [new RegExp(search, "i")] } },
 			];
 		}
@@ -255,11 +339,19 @@ const getNoteById = async (req, res) => {
 
 const updateNote = async (req, res) => {
 	try {
-		const { title, content, folder, tags } = req.body;
+		const {
+			title,
+			content,
+			folder,
+			tags,
+			englishNoteContent,
+			hindiNoteContent,
+			primaryLanguage
+		} = req.body;
 		logger.info(
 			`Updating note with id: ${req.params.id} for user: ${req.userId}`
 		);
-		if (!title || !content) {
+		if (!title || (!content && !englishNoteContent && !hindiNoteContent)) {
 			logger.warn(
 				`Note update failed for user: ${req.userId}. Missing title or content.`
 			);
@@ -267,22 +359,83 @@ const updateNote = async (req, res) => {
 				.status(400)
 				.json({ message: "Title and content are required" });
 		}
-		const note = await Note.findOneAndUpdate(
-			{ _id: req.params.id, userId: req.userId },
-			{
-				title: title.trim(),
-				content: content.trim(),
-				folder,
-				tags: tags || [],
-			},
-			{ new: true }
-		);
-		if (!note) {
+
+		// Get the existing note to check if it has primaryLanguage
+		const existingNote = await Note.findOne({ _id: req.params.id, userId: req.userId });
+		if (!existingNote) {
 			logger.warn(
 				`Note not found for update with id: ${req.params.id} for user: ${req.userId}`
 			);
 			return res.status(404).json({ message: "Note not found" });
 		}
+
+		let updateData = {
+			title: title.trim(),
+			folder,
+			tags: tags || [],
+		};
+
+		// Handle content based on primaryLanguage
+		if (existingNote.primaryLanguage) {
+			// Note has primaryLanguage, handle Hindi/English content
+			if (primaryLanguage?.toLowerCase() === 'hindi' && hindiNoteContent) {
+				// User is editing Hindi content, convert to English
+				// check if existing Hindi content is equal to hindiNoteContent the dont call ai
+				if (existingNote.hindiNoteContent.trim() !== hindiNoteContent.trim()) {
+					updateData.hindiNoteContent = hindiNoteContent.trim();
+					try {
+						const englishContent = await aiClient.convertLanguage(
+							hindiNoteContent.trim(),
+							'hindi',
+							'english'
+						);
+						if (englishContent) {
+							updateData.englishNoteContent = englishContent;
+						}
+					} catch (conversionError) {
+						logger.error({
+							message: "Failed to convert Hindi to English",
+							error: conversionError.message,
+						});
+						// Continue without conversion if AI fails
+					}
+				}
+
+				// Convert Hindi to English using AI
+			} else if (primaryLanguage?.toLowerCase() === 'english' && englishNoteContent) {
+				// User is editing English content, convert to Hindi
+				if (existingNote.englishNoteContent.trim() !== englishNoteContent.trim()) {
+					updateData.englishNoteContent = englishNoteContent.trim();
+					// Convert English to Hindi using AI
+					try {
+						const hindiContent = await aiClient.convertLanguage(
+							englishNoteContent.trim(),
+							'english',
+							'hindi'
+						);
+						if (hindiContent) {
+							updateData.hindiNoteContent = hindiContent;
+						}
+					} catch (conversionError) {
+						logger.error({
+							message: "Failed to convert English to Hindi",
+							error: conversionError.message,
+						});
+						// Continue without conversion if AI fails
+					}
+				}
+			}
+		} else {
+			// Legacy note without primaryLanguage, use content field
+			updateData.content = content.trim();
+		}
+
+		const note = await Note.findOneAndUpdate(
+			{ _id: req.params.id, userId: req.userId },
+			updateData,
+			{ new: true }
+		);
+
 		logger.info(`Note updated successfully with id: ${req.params.id}`);
 		res.json({ message: "Note updated successfully", note });
 	} catch (error) {
@@ -306,6 +459,8 @@ const deleteNote = async (req, res) => {
 			);
 			return res.status(404).json({ message: "Note not found" });
 		}
+
+		// Delete single file (legacy support)
 		if (note.fileId) {
 			try {
 				await bucket.delete(note.fileId);
@@ -319,6 +474,24 @@ const deleteNote = async (req, res) => {
 				});
 			}
 		}
+
+		// Delete multiple files
+		if (note.fileIds && note.fileIds.length > 0) {
+			for (const fileId of note.fileIds) {
+				try {
+					await bucket.delete(fileId);
+					logger.info(
+						`Associated file deleted from GridFS with id: ${fileId}`
+					);
+				} catch (fileError) {
+					logger.error({
+						message: `GridFS file deletion error for fileId: ${fileId}`,
+						error: fileError.message,
+					});
+				}
+			}
+		}
+
 		await Note.findByIdAndDelete(req.params.id);
 		logger.info(`Note deleted successfully with id: ${req.params.id}`);
 		res.json({ message: "Note deleted successfully" });
@@ -353,9 +526,164 @@ const downloadFile = async (req, res) => {
 	}
 };
 
+const uploadMultipleNotes = async (req, res) => {
+	logger.info(`Multiple file upload process started for user: ${req.userId}`);
+	if (!req.files || req.files.length === 0) {
+		logger.warn(
+			`Multiple file upload failed for user: ${req.userId}. No files provided.`
+		);
+		return res.status(400).json({ message: "No files uploaded" });
+	}
+
+	const { folder = "General" } = req.body;
+	const files = Array.isArray(req.files) ? req.files : [req.files];
+
+	// Get file order from request body
+	const fileOrder = req.body.fileOrder ?
+		(Array.isArray(req.body.fileOrder) ? req.body.fileOrder : [req.body.fileOrder]) :
+		Array.from({ length: files.length }, (_, i) => i.toString());
+
+	try {
+		let combinedContent = "";
+		let combinedTitle = "";
+		let fileIds = [];
+		let fileNames = [];
+		let totalFileSize = 0;
+		let primaryLanguage = "english"; // Default language
+
+		// Sort files based on the order they were selected
+		const sortedFiles = files.map((file, index) => ({
+			file,
+			order: parseInt(fileOrder[index] || index)
+		})).sort((a, b) => a.order - b.order);
+
+		// Process each file in the correct order
+		for (let i = 0; i < sortedFiles.length; i++) {
+			const { file } = sortedFiles[i];
+			const filePath = file.path;
+			const fileBuffer = fs.readFileSync(filePath);
+
+			// Store file in GridFS
+			const uploadStream = bucket.openUploadStream(file.originalname, {
+				metadata: {
+					userId: req.userId,
+					originalName: file.originalname,
+					mimetype: file.mimetype,
+					order: i, // Store order in metadata
+				},
+			});
+			uploadStream.end(fileBuffer);
+
+			// Wait for upload to complete
+			await new Promise((resolve, reject) => {
+				uploadStream.on("finish", () => {
+					fileIds.push(uploadStream.id);
+					fileNames.push(file.originalname);
+					totalFileSize += file.size;
+					resolve();
+				});
+				uploadStream.on("error", reject);
+			});
+
+			// Extract text from file
+			const extractedText = await extractTextFromFile(fileBuffer, file.mimetype);
+			if (extractedText) {
+				// Combine content from all files in order
+				if (combinedContent) {
+					combinedContent += "\n\n--- File " + (i + 1) + ": " + file.originalname + " ---\n\n";
+				} else {
+					combinedContent += "--- File " + (i + 1) + ": " + file.originalname + " ---\n\n";
+				}
+
+				// Handle different text extraction formats
+				if (typeof extractedText === 'string') {
+					combinedContent += extractedText;
+				} else if (extractedText.englishNoteContent) {
+					combinedContent += extractedText.englishNoteContent;
+					if (extractedText.primaryLanguage) {
+						primaryLanguage = extractedText.primaryLanguage;
+					}
+				} else if (extractedText.hindiNoteContent) {
+					combinedContent += extractedText.hindiNoteContent;
+					primaryLanguage = "hindi";
+				}
+			}
+
+			// Delete the temporary file
+			fs.unlink(filePath, (err) => {
+				if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
+			});
+		}
+
+		if (!combinedContent.trim()) {
+			logger.warn("No text extracted from any of the uploaded files.");
+			return res.status(500).json({ message: "No text extracted from uploaded files." });
+		}
+
+		// Prepare content for both languages based on primary language
+		let englishNoteContent = "";
+		let hindiNoteContent = "";
+
+		if (primaryLanguage === "hindi") {
+			hindiNoteContent = combinedContent;
+			englishNoteContent = ""; // Empty but required field
+		} else {
+			englishNoteContent = combinedContent;
+			hindiNoteContent = ""; // Empty but required field
+		}
+
+		// Create a single note with combined content
+		const note = new Note({
+			userId: req.userId,
+			title: files.length === 1 ? files[0].originalname.replace(/\.[^/.]+$/, "") : `Combined Files (${files.length} files)`,
+			primaryLanguage: primaryLanguage,
+			englishNoteContent: englishNoteContent,
+			hindiNoteContent: hindiNoteContent,
+			content: combinedContent, // Fallback for backward compatibility
+			fileIds: fileIds, // Store all file IDs in order
+			fileNames: fileNames, // Store all file names in order
+			fileType: "multiple",
+			fileSize: totalFileSize,
+			folder: folder,
+			tags: [],
+		});
+
+		await note.save();
+		logger.info(
+			`Combined note created from ${files.length} files for user: ${req.userId}, noteId: ${note._id}`
+		);
+
+		res.status(201).json({
+			message: `Files uploaded and combined into a single note successfully`,
+			note,
+			filesProcessed: files.length
+		});
+
+	} catch (error) {
+		logger.error({
+			message: `Multiple file upload failed for user: ${req.userId}`,
+			error: error.message,
+		});
+
+		// Clean up any uploaded files if error occurs
+		if (req.files) {
+			const files = Array.isArray(req.files) ? req.files : [req.files];
+			files.forEach(file => {
+				fs.unlink(file.path, (err) => {
+					if (err) logger.error({ message: "Failed to delete temp file", error: err.message });
+				});
+			});
+		}
+
+		res.status(500).json({ message: "Failed to process uploaded files" });
+	}
+};
+
 module.exports = {
 	upload,
+	uploadMultiple,
 	uploadNote,
+	uploadMultipleNotes,
 	createManualNote,
 	getAllNotes,
 	getNoteById,

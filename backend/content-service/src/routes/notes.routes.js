@@ -9,6 +9,12 @@ router.post(
 	notesController.upload,
 	notesController.uploadNote
 );
+router.post(
+	"/upload-multiple",
+	authMiddleware,
+	notesController.uploadMultiple,
+	notesController.uploadMultipleNotes
+);
 router.post("/manual", authMiddleware, notesController.createManualNote);
 router.get("/", authMiddleware, notesController.getAllNotes);
 router.get("/file/:fileId", authMiddleware, notesController.downloadFile);

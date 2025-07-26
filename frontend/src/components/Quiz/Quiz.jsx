@@ -51,7 +51,7 @@ const Quiz = () => {
 		source: "note",
 		sourceId: "",
 		quizType: "multiple_choice",
-		numberOfQuestions: 10,
+		numberOfQuestions: 0,
 		timeLimit: 15,
 		customPrompt: "",
 		title: "",
@@ -146,10 +146,29 @@ const Quiz = () => {
 				generateOptions.source === "note" ||
 				generateOptions.source === "deck"
 			) {
-				optionsToSend.numberOfQuestions = 0;
-				delete optionsToSend.timeLimit;
+				// For note/deck: only send numberOfQuestions if > 0, only send timeLimit if numberOfQuestions > 0
+				if (generateOptions.numberOfQuestions === 0) {
+					optionsToSend.numberOfQuestions = 0;
+					delete optionsToSend.timeLimit;
+				} else {
+					// numberOfQuestions is selected, timeLimit is required
+					if (!generateOptions.timeLimit) {
+						toast.error(
+							"Time limit is required when number of questions is specified"
+						);
+						setGenerateLoading(false);
+						return;
+					}
+				}
 			} else if (generateOptions.source === "custom") {
-				// keep as is
+				// For custom: both are required
+				if (!generateOptions.numberOfQuestions || !generateOptions.timeLimit) {
+					toast.error(
+						"Number of questions and time limit are required for custom quizzes"
+					);
+					setGenerateLoading(false);
+					return;
+				}
 			}
 
 			const response = await axios.post(
@@ -607,66 +626,72 @@ const Quiz = () => {
 							</Form.Select>
 						</Form.Group>
 
-						{generateOptions.source === "custom" && (
+						{(generateOptions.source === "note" ||
+							generateOptions.source === "deck") && (
 							<Form.Group className="mb-3">
-								<Form.Label>Number of Questions</Form.Label>
-								<Form.Select
+								<Form.Label>Number of Questions (Optional)</Form.Label>
+								<Form.Control
+									type="number"
+									min="0"
+									max="200"
 									value={generateOptions.numberOfQuestions}
 									onChange={(e) =>
 										setGenerateOptions({
 											...generateOptions,
-											numberOfQuestions: parseInt(e.target.value),
+											numberOfQuestions: parseInt(e.target.value) || 0,
 										})
 									}
-								>
-									<option value={5}>5 questions</option>
-									<option value={10}>10 questions</option>
-									<option value={15}>15 questions</option>
-									<option value={20}>20 questions</option>
-									<option value={25}>25 questions</option>
-									<option value={30}>30 questions</option>
-									<option value={40}>40 questions</option>
-									<option value={50}>50 questions</option>
-									<option value={60}>60 questions</option>
-									<option value={70}>70 questions</option>
-									<option value={80}>80 questions</option>
-									<option value={90}>90 questions</option>
-									<option value={100}>100 questions</option>
-									<option value={110}>110 questions</option>
-									<option value={120}>120 questions</option>
-									<option value={130}>130 questions</option>
-									<option value={140}>140 questions</option>
-									<option value={150}>150 questions</option>
-								</Form.Select>
+									placeholder="Enter number of questions (0 for auto-generate)"
+								/>
+								<Form.Text className="text-muted">
+									Enter 0 to auto-generate based on content, or specify a number
+									between 1-200
+								</Form.Text>
 							</Form.Group>
 						)}
 
 						{generateOptions.source === "custom" && (
 							<Form.Group className="mb-3">
+								<Form.Label>Number of Questions</Form.Label>
+								<Form.Control
+									type="number"
+									min="1"
+									max="200"
+									value={generateOptions.numberOfQuestions}
+									onChange={(e) =>
+										setGenerateOptions({
+											...generateOptions,
+											numberOfQuestions: parseInt(e.target.value) || 10,
+										})
+									}
+									placeholder="Enter number of questions"
+									required
+								/>
+							</Form.Group>
+						)}
+
+						{((generateOptions.source === "note" ||
+							generateOptions.source === "deck") &&
+							generateOptions.numberOfQuestions > 0) ||
+						generateOptions.source === "custom" ? (
+							<Form.Group className="mb-3">
 								<Form.Label>Time Limit (minutes)</Form.Label>
-								<Form.Select
+								<Form.Control
+									type="number"
+									min="1"
+									max="480"
 									value={generateOptions.timeLimit}
 									onChange={(e) =>
 										setGenerateOptions({
 											...generateOptions,
-											timeLimit: parseInt(e.target.value),
+											timeLimit: parseInt(e.target.value) || 15,
 										})
 									}
-								>
-									<option value={5}>5 minutes</option>
-									<option value={10}>10 minutes</option>
-									<option value={15}>15 minutes</option>
-									<option value={30}>30 minutes</option>
-									<option value={60}>60 minutes</option>
-									<option value={90}>90 minutes</option>
-									<option value={120}>120 minutes</option>
-									<option value={150}>150 minutes</option>
-									<option value={180}>180 minutes</option>
-									<option value={210}>210 minutes</option>
-									<option value={240}>240 minutes</option>
-								</Form.Select>
+									placeholder="Enter time limit in minutes"
+									required
+								/>
 							</Form.Group>
-						)}
+						) : null}
 					</Form>
 				</Modal.Body>
 				<Modal.Footer>

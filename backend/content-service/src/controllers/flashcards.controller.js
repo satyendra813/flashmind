@@ -56,13 +56,13 @@ const generateFlashcards = async (req, res) => {
 				);
 				return res.status(404).json({ message: "Note not found" });
 			}
-			content = language === "english" ? note.englishNoteContent : language === "hindi" ? note.hindiNoteContent : note.content;
+			content = note.primaryLanguage && note.primaryLanguage?.toLowerCase() === "english" ? note.englishNoteContent : note.primaryLanguage && note.primaryLanguage?.toLowerCase() === "hindi" ? note.hindiNoteContent : note.content;
 			deckName = `${note.title} - Flashcards`;
 			deckDescription = `AI-generated flashcards from ${note.title}`;
 			deckTags = [note.folder];
-			// Ignore numberOfCards and totalFlashcard from frontend for note
-			effectiveNumberOfCards = 0;
-			effectiveTotalFlashcard = 0;
+			// For note sources, use numberOfCards as provided by user
+			effectiveNumberOfCards = numberOfCards;
+			effectiveTotalFlashcard = totalFlashcard;
 		}
 
 		let deck = await FlashcardDeck.findOne({
@@ -93,11 +93,7 @@ const generateFlashcards = async (req, res) => {
 
 		if (aiFlashcards.length === 0) {
 			logger.warn("AI service returned 0 flashcards. Creating a fallback.");
-			aiFlashcards.push({
-				frontContent: `What is the main topic of "${deckName}"?`,
-				backContent: content.substring(0, 200) + "...",
-				difficulty: difficulty,
-			});
+			return res.status(400).json({ message: "AI service returned 0 flashcards. Please try again." });
 		}
 
 		const flashcardsToSave = aiFlashcards.map(

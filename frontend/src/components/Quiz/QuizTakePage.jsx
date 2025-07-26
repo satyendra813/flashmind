@@ -152,7 +152,7 @@ const QuizTakePage = () => {
 						session.timeTaken
 							? Math.max(
 									response.data.quiz.timeLimit * 60 -
-										parseInt(session.timeTaken),
+										parseInt(session.timeTaken * 60),
 									1
 							  )
 							: response.data.quiz.timeLimit * 60
@@ -322,15 +322,17 @@ const QuizTakePage = () => {
 					userAnswerKey: ans.key,
 					timeSpent: questionTimes[idx]?.total || 0,
 				}));
-				// Calculate total time taken
-
-				setTotalTimeTaken(quizSession?.quiz?.timeLimit - timeLeft);
+				// Calculate total time taken in minutes
+				const timeTakenInMinutes = Math.floor(
+					(quizSession?.quiz?.timeLimit * 60 - timeLeft) / 60
+				);
+				setTotalTimeTaken(timeTakenInMinutes);
 				const response = await axios.post(
 					`/content/quizzes/${quizSession?.quiz?._id}/complete`,
 					{
 						sessionId: quizSession.sessionId,
 						answers: answersWithTime,
-						timeTaken: quizSession?.quiz?.timeLimit - timeLeft,
+						timeTaken: timeTakenInMinutes,
 					},
 					{
 						headers: {
@@ -384,11 +386,15 @@ const QuizTakePage = () => {
 				timeSpent: currentTimes[idx]?.total || 0,
 			}));
 
+			// Calculate time taken in minutes
+			const timeTakenInMinutes = Math.floor(
+				(quizSession?.quiz?.timeLimit * 60 - timeLeft) / 60
+			);
 			await axios.post(
 				`/content/quizzes/${quizSession.quiz._id}/session/${quizSession.sessionId}/save-progress`,
 				{
 					answers: answersWithTime,
-					timeTaken: quizSession?.quiz?.timeLimit - timeLeft,
+					timeTaken: timeTakenInMinutes,
 				},
 				{
 					headers: {
@@ -424,9 +430,13 @@ const QuizTakePage = () => {
 			timeSpent: currentTimes[idx]?.total || 0,
 		}));
 
+		// Calculate time taken in minutes
+		const timeTakenInMinutes = Math.floor(
+			(quizSession?.quiz?.timeLimit * 60 - timeLeft) / 60
+		);
 		const payload = {
 			answers: answersWithTime,
-			timeTaken: quizSession?.quiz?.timeLimit - timeLeft,
+			timeTaken: timeTakenInMinutes,
 		};
 
 		const url = `/content/quizzes/${quizSession.quiz._id}/session/${quizSession.sessionId}/save-progress`;

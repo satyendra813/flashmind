@@ -194,7 +194,7 @@ const AdminUserReports = () => {
 											{userReport.notes.length === 0 ? (
 												<div className="text-muted">No notes found.</div>
 											) : (
-												<Table striped bordered hover size="sm">
+												<Table responsive striped bordered hover size="sm">
 													<thead>
 														<tr>
 															<th>Title</th>
@@ -252,7 +252,7 @@ const AdminUserReports = () => {
 											{userReport.quizzes.length === 0 ? (
 												<div className="text-muted">No quizzes found.</div>
 											) : (
-												<Table striped bordered hover size="sm">
+												<Table responsive striped bordered hover size="sm">
 													<thead>
 														<tr>
 															<th>Title</th>
@@ -286,7 +286,7 @@ const AdminUserReports = () => {
 											{userReport.quizResults.length === 0 ? (
 												<div className="text-muted">No quiz results found.</div>
 											) : (
-												<Table striped bordered hover size="sm">
+												<Table responsive striped bordered hover size="sm">
 													<thead>
 														<tr>
 															<th>Quiz</th>

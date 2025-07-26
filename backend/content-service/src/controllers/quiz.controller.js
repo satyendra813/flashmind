@@ -44,9 +44,10 @@ const generateQuiz = async (req, res) => {
 				hindiNoteContent: note.hindiNoteContent,
 			};
 			title = `Quiz: ${note.title}`;
-			// Ignore numberOfQuestions and timeLimit from frontend for note
-			effectiveNumberOfQuestions = 0;
-			effectiveTimeLimit = undefined;
+			// For note: use numberOfQuestions if provided (>0), otherwise use 0
+			effectiveNumberOfQuestions = numberOfQuestions > 0 ? numberOfQuestions : 0;
+			// For note: use timeLimit if numberOfQuestions > 0, otherwise calculate based on generated questions
+			effectiveTimeLimit = numberOfQuestions > 0 ? timeLimit : undefined;
 		} else if (source === "deck") {
 			if (!sourceId) {
 				logger.warn(
@@ -66,12 +67,13 @@ const generateQuiz = async (req, res) => {
 			}
 			const flashcards = await Flashcard.find({ deckId: sourceId });
 			content = flashcards
-				.map((card) => `Q: ${card.frontContent}`)
+				.map((card) => `Q: ${card.frontContent}\nA: ${card.backContent}`)
 				.join("\n\n");
 			title = `Quiz: ${deck.name}`;
-			// Ignore numberOfQuestions and timeLimit from frontend for deck
-			effectiveNumberOfQuestions = 0;
-			effectiveTimeLimit = undefined;
+			// For deck: use numberOfQuestions if provided (>0), otherwise use 0
+			effectiveNumberOfQuestions = numberOfQuestions > 0 ? numberOfQuestions : 0;
+			// For deck: use timeLimit if numberOfQuestions > 0, otherwise calculate based on generated questions
+			effectiveTimeLimit = numberOfQuestions > 0 ? timeLimit : undefined;
 		} else if (source === "custom") {
 			if (!customPrompt.trim()) {
 				logger.warn(`Custom prompt is required for custom quiz generation.`);
@@ -110,10 +112,16 @@ const generateQuiz = async (req, res) => {
 			throw new Error('AI service returned 0 questions.')
 		}
 
-		// For note or deck, set timeLimit to number of questions * 1.5 (rounded up)
+		// Set timeLimit: if provided use it, otherwise calculate based on number of questions
 		let finalTimeLimit;
 		if (source === "note" || source === "deck") {
-			finalTimeLimit = Math.ceil(aiQuestions.length * 1.5);
+			if (effectiveTimeLimit) {
+				// Use provided timeLimit
+				finalTimeLimit = effectiveTimeLimit;
+			} else {
+				// Calculate based on generated questions
+				finalTimeLimit = Math.ceil(aiQuestions.length * 1.5);
+			}
 		} else {
 			finalTimeLimit = effectiveTimeLimit;
 		}

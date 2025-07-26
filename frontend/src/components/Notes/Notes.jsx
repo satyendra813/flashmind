@@ -54,17 +54,23 @@ const Notes = () => {
 		content: "",
 		folder: "General",
 		tags: [],
+		englishNoteContent: "",
+		hindiNoteContent: "",
 	});
+	const [createLanguage, setCreateLanguage] = useState("english"); // For create modal language selection
 	const [editNote, setEditNote] = useState({
 		title: "",
 		content: "",
 		folder: "",
 		tags: [],
+		englishNoteContent: "",
+		hindiNoteContent: "",
 	});
 	const [newTag, setNewTag] = useState("");
 	const [createLoading, setCreateLoading] = useState(false);
 	const [updateLoading, setUpdateLoading] = useState(false);
 	const [deleteLoading, setDeleteLoading] = useState(null); // noteId or null
+	const [editLanguage, setEditLanguage] = useState("english"); // For edit modal language selection
 
 	useEffect(() => {
 		fetchNotes();
@@ -102,7 +108,16 @@ const Notes = () => {
 			filtered = filtered.filter(
 				(note) =>
 					note.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-					note.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+					(note.content &&
+						note.content.toLowerCase().includes(searchTerm.toLowerCase())) ||
+					(note.englishNoteContent &&
+						note.englishNoteContent
+							.toLowerCase()
+							.includes(searchTerm.toLowerCase())) ||
+					(note.hindiNoteContent &&
+						note.hindiNoteContent
+							.toLowerCase()
+							.includes(searchTerm.toLowerCase())) ||
 					(note.tags &&
 						note.tags.some((tag) =>
 							tag.toLowerCase().includes(searchTerm.toLowerCase())
@@ -122,30 +137,32 @@ const Notes = () => {
 		setUploadProgress(0);
 
 		try {
-			for (let i = 0; i < acceptedFiles.length; i++) {
-				const file = acceptedFiles[i];
-				const formData = new FormData();
-				formData.append("file", file);
-				formData.append("folder", "General");
-				await axios.post("/content/notes/upload", formData, {
-					headers: {
-						Authorization: `Bearer ${localStorage.getItem("token")}`,
-					},
-					timeout: 1200000, // 20 minutes in milliseconds
-					maxContentLength: 200 * 1024 * 1024, // 200MB
-					maxBodyLength: 200 * 1024 * 1024, // 200MB
-					onUploadProgress: (progressEvent) => {
-						const progress = Math.round(
-							((i + progressEvent.loaded / progressEvent.total) /
-								acceptedFiles.length) *
-								100
-						);
-						setUploadProgress(progress);
-					},
-				});
-			}
+			// Create a single FormData with all files, preserving order
+			const formData = new FormData();
+			acceptedFiles.forEach((file, index) => {
+				formData.append("files", file);
+				formData.append("fileOrder", index.toString()); // Add order information
+			});
+			formData.append("folder", "General");
 
-			toast.success("Files uploaded successfully!");
+			await axios.post("/content/notes/upload-multiple", formData, {
+				headers: {
+					Authorization: `Bearer ${localStorage.getItem("token")}`,
+				},
+				timeout: 1200000, // 20 minutes in milliseconds
+				maxContentLength: 200 * 1024 * 1024, // 200MB
+				maxBodyLength: 200 * 1024 * 1024, // 200MB
+				onUploadProgress: (progressEvent) => {
+					const progress = Math.round(
+						(progressEvent.loaded / progressEvent.total) * 100
+					);
+					setUploadProgress(progress);
+				},
+			});
+
+			toast.success(
+				`Files uploaded successfully as a single note! (${acceptedFiles.length} files processed)`
+			);
 			fetchNotes();
 			setShowUploadModal(false);
 		} catch (error) {
@@ -171,12 +188,39 @@ const Notes = () => {
 
 	const createNote = async () => {
 		try {
-			if (!newNote.title.trim() || !newNote.content.trim()) {
-				toast.error("Title and content are required");
+			if (!newNote.title.trim()) {
+				toast.error("Title is required");
 				return;
 			}
+
+			// Check if we have content in the selected language
+			const hasContent =
+				createLanguage === "english"
+					? newNote.englishNoteContent && newNote.englishNoteContent.trim()
+					: newNote.hindiNoteContent && newNote.hindiNoteContent.trim();
+
+			if (!hasContent) {
+				toast.error("Content is required");
+				return;
+			}
+
 			setCreateLoading(true);
-			await axios.post("/content/notes/manual", newNote, {
+
+			// Prepare the create data
+			const createData = {
+				title: newNote.title,
+				folder: newNote.folder,
+				tags: newNote.tags,
+				primaryLanguage: createLanguage,
+			};
+
+			if (createLanguage === "english") {
+				createData.englishNoteContent = newNote.englishNoteContent;
+			} else {
+				createData.hindiNoteContent = newNote.hindiNoteContent;
+			}
+
+			await axios.post("/content/notes/manual", createData, {
 				headers: {
 					Authorization: `Bearer ${localStorage.getItem("token")}`,
 				},
@@ -184,7 +228,15 @@ const Notes = () => {
 			toast.success("Note created successfully!");
 			fetchNotes();
 			setShowCreateModal(false);
-			setNewNote({ title: "", content: "", folder: "General", tags: [] });
+			setNewNote({
+				title: "",
+				content: "",
+				folder: "General",
+				tags: [],
+				englishNoteContent: "",
+				hindiNoteContent: "",
+			});
+			setCreateLanguage("english");
 		} catch (error) {
 			toast.error("Failed to create note");
 		} finally {
@@ -194,12 +246,59 @@ const Notes = () => {
 
 	const updateNote = async () => {
 		try {
-			if (!editNote.title.trim() || !editNote.content.trim()) {
-				toast.error("Title and content are required");
+			if (!editNote.title.trim()) {
+				toast.error("Title is required");
 				return;
 			}
+
+			// Check if note has primaryLanguage
+			if (selectedNote.primaryLanguage) {
+				// For notes with primaryLanguage, check if we have content in the selected language
+				const hasEnglishContent =
+					editNote.englishNoteContent && editNote.englishNoteContent.trim();
+				const hasHindiContent =
+					editNote.hindiNoteContent && editNote.hindiNoteContent.trim();
+
+				if (!hasEnglishContent && !hasHindiContent) {
+					toast.error("Content is required in at least one language");
+					return;
+				}
+			} else {
+				// For legacy notes, check content field
+				if (!editNote.content.trim()) {
+					toast.error("Content is required");
+					return;
+				}
+			}
+
 			setUpdateLoading(true);
-			await axios.put(`/content/notes/${selectedNote._id}`, editNote, {
+
+			// Prepare the update data
+			const updateData = {
+				title: editNote.title,
+				folder: editNote.folder,
+				tags: editNote.tags,
+			};
+
+			if (selectedNote.primaryLanguage) {
+				// For notes with primaryLanguage, include both language contents
+				updateData.englishNoteContent = editNote.englishNoteContent;
+				updateData.hindiNoteContent = editNote.hindiNoteContent;
+				// Determine which language the user is editing
+				if (editNote.englishNoteContent && editNote.englishNoteContent.trim()) {
+					updateData.primaryLanguage = "english";
+				} else if (
+					editNote.hindiNoteContent &&
+					editNote.hindiNoteContent.trim()
+				) {
+					updateData.primaryLanguage = "hindi";
+				}
+			} else {
+				// For legacy notes, use content field
+				updateData.content = editNote.content;
+			}
+
+			await axios.put(`/content/notes/${selectedNote._id}`, updateData, {
 				headers: {
 					Authorization: `Bearer ${localStorage.getItem("token")}`,
 				},
@@ -244,7 +343,11 @@ const Notes = () => {
 			content: note.content,
 			folder: note.folder,
 			tags: note.tags || [],
+			englishNoteContent: note.englishNoteContent || "",
+			hindiNoteContent: note.hindiNoteContent || "",
 		});
+		// Set default language for editing
+		setEditLanguage(note.primaryLanguage === "hindi" ? "hindi" : "english");
 		setShowEditModal(true);
 	};
 
@@ -446,6 +549,10 @@ const Notes = () => {
 						<p className="small text-muted">
 							Supported formats: PDF, Word, Text, Images (max 100MB each)
 						</p>
+						<p className="small text-info mt-2">
+							<strong>Note:</strong> Multiple files will be combined into a
+							single note
+						</p>
 					</div>
 					{uploading && (
 						<div className="mt-3">
@@ -537,15 +644,46 @@ const Notes = () => {
 							</div>
 						</Form.Group>
 						<Form.Group className="mb-3">
+							<Form.Label>Language</Form.Label>
+							<Form.Select
+								value={createLanguage}
+								onChange={(e) => setCreateLanguage(e.target.value)}
+							>
+								<option value="english">English</option>
+								<option value="hindi">Hindi</option>
+							</Form.Select>
+							<Form.Text className="text-muted">
+								AI will automatically convert your content to the other language
+								when you save.
+							</Form.Text>
+						</Form.Group>
+						<Form.Group className="mb-3">
 							<Form.Label>Content</Form.Label>
 							<Form.Control
 								as="textarea"
 								rows={10}
-								value={newNote.content}
-								onChange={(e) =>
-									setNewNote({ ...newNote, content: e.target.value })
+								value={
+									createLanguage === "english"
+										? newNote.englishNoteContent
+										: newNote.hindiNoteContent
 								}
-								placeholder="Enter your note content"
+								onChange={(e) => {
+									const newContent = e.target.value;
+									if (createLanguage === "english") {
+										setNewNote({
+											...newNote,
+											englishNoteContent: newContent,
+										});
+									} else {
+										setNewNote({
+											...newNote,
+											hindiNoteContent: newContent,
+										});
+									}
+								}}
+								placeholder={`Enter your note content in ${
+									createLanguage === "english" ? "English" : "Hindi"
+								}`}
 							/>
 						</Form.Group>
 					</Form>
@@ -643,15 +781,48 @@ const Notes = () => {
 						</Form.Group>
 						<Form.Group className="mb-3">
 							<Form.Label>Content</Form.Label>
-							<Form.Control
-								as="textarea"
-								rows={10}
-								value={editNote.content}
-								onChange={(e) =>
-									setEditNote({ ...editNote, content: e.target.value })
-								}
-								placeholder="Enter your note content"
-							/>
+							{selectedNote?.primaryLanguage ? (
+								<Form.Control
+									as="textarea"
+									rows={10}
+									value={
+										selectedNote?.primaryLanguage?.toLowerCase() === "english"
+											? editNote.englishNoteContent
+											: editNote.hindiNoteContent
+									}
+									onChange={(e) => {
+										const newContent = e.target.value;
+										if (
+											selectedNote?.primaryLanguage?.toLowerCase() === "english"
+										) {
+											setEditNote({
+												...editNote,
+												englishNoteContent: newContent,
+											});
+										} else {
+											setEditNote({
+												...editNote,
+												hindiNoteContent: newContent,
+											});
+										}
+									}}
+									placeholder={`Enter your note content in ${
+										selectedNote?.primaryLanguage?.toLowerCase() === "english"
+											? "English"
+											: "Hindi"
+									}`}
+								/>
+							) : (
+								<Form.Control
+									as="textarea"
+									rows={10}
+									value={editNote.content}
+									onChange={(e) =>
+										setEditNote({ ...editNote, content: e.target.value })
+									}
+									placeholder="Enter your note content"
+								/>
+							)}
 						</Form.Group>
 					</Form>
 				</Modal.Body>

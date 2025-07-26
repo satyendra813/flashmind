@@ -39,7 +39,7 @@ const Flashcards = () => {
 		source: "note",
 		sourceId: "",
 		title: "",
-		numberOfCards: 10,
+		numberOfCards: 0,
 		difficulty: "medium",
 		cardType: "basic",
 		language: "english",
@@ -114,10 +114,10 @@ const Flashcards = () => {
 			setGenerateLoading(true);
 			const optionsToSend = { ...generateOptions };
 			if (generateOptions.source === "note") {
-				optionsToSend.numberOfCards = 0;
-				// If totalFlashcard is ever sent, set to 0
-				if (optionsToSend.totalFlashcard !== undefined)
-					optionsToSend.totalFlashcard = 0;
+				// For note sources, send the numberOfCards as provided by user (including 0 for auto-generate)
+			} else if (generateOptions.source === "custom") {
+				// For custom sources, ensure numberOfCards is set to 10 if not specified
+				optionsToSend.numberOfCards = generateOptions.numberOfCards || 10;
 			}
 			const response = await axios.post(
 				"/content/flashcards/generate",
@@ -136,7 +136,7 @@ const Flashcards = () => {
 				source: "note",
 				sourceId: "",
 				title: "",
-				numberOfCards: 10,
+				numberOfCards: 0,
 				difficulty: "medium",
 				cardType: "basic",
 				language: "english",
@@ -596,6 +596,7 @@ const Flashcards = () => {
 										sourceId: "",
 										title: "",
 										customPrompt: "",
+										numberOfCards: e.target.value === "note" ? 0 : 10,
 									})
 								}
 								disabled={generateLoading}
@@ -604,50 +605,72 @@ const Flashcards = () => {
 								<option value="custom">Custom</option>
 							</Form.Select>
 						</Form.Group>
-						{generateOptions.source === "custom" && (
-							<Form.Group className="mb-3">
-								<Form.Label>Number of Cards</Form.Label>
-								<Form.Select
-									value={generateOptions.numberOfCards}
-									onChange={(e) =>
-										setGenerateOptions({
-											...generateOptions,
-											numberOfCards: parseInt(e.target.value),
-										})
-									}
-									disabled={generateLoading}
-								>
-									<option value={5}>5 cards</option>
-									<option value={10}>10 cards</option>
-									<option value={15}>15 cards</option>
-									<option value={20}>20 cards</option>
-								</Form.Select>
-							</Form.Group>
-						)}
-
 						{generateOptions.source === "note" ? (
-							<Form.Group className="mb-3">
-								<Form.Label>Select Note</Form.Label>
-								<Form.Select
-									value={generateOptions.sourceId}
-									onChange={(e) =>
-										setGenerateOptions({
-											...generateOptions,
-											sourceId: e.target.value,
-										})
-									}
-									required
-									disabled={generateLoading}
-								>
-									<option value="">Choose a note...</option>
-									{notes.length > 0 &&
-										notes.map((note) => (
-											<option key={note._id} value={note._id}>
-												{note.title}
-											</option>
-										))}
-								</Form.Select>
-							</Form.Group>
+							<>
+								<Form.Group className="mb-3">
+									<Form.Label>Select Note</Form.Label>
+									<Form.Select
+										value={generateOptions.sourceId}
+										onChange={(e) => {
+											const selectedNote = notes.find(
+												(note) => note._id === e.target.value
+											);
+											setGenerateOptions({
+												...generateOptions,
+												sourceId: e.target.value,
+												language:
+													selectedNote?.primaryLanguage?.toLowerCase() ||
+													"english",
+											});
+										}}
+										required
+										disabled={generateLoading}
+									>
+										<option value="">Choose a note...</option>
+										{notes.length > 0 &&
+											notes.map((note) => (
+												<option key={note._id} value={note._id}>
+													{note.title}
+												</option>
+											))}
+									</Form.Select>
+								</Form.Group>
+								{generateOptions?.sourceId && (
+									<Form.Group className="mb-3">
+										<Form.Label>Number of Cards</Form.Label>
+										<Form.Select
+											value={generateOptions.numberOfCards}
+											onChange={(e) =>
+												setGenerateOptions({
+													...generateOptions,
+													numberOfCards: parseInt(e.target.value),
+												})
+											}
+											disabled={generateLoading}
+										>
+											<option value={0}>Auto-generate based on content</option>
+											<option value={5}>5 cards</option>
+											<option value={10}>10 cards</option>
+											<option value={15}>15 cards</option>
+											<option value={20}>20 cards</option>
+											<option value={25}>25 cards</option>
+											<option value={30}>30 cards</option>
+											<option value={40}>40 cards</option>
+											<option value={50}>50 cards</option>
+											<option value={60}>60 cards</option>
+											<option value={70}>70 cards</option>
+											<option value={80}>80 cards</option>
+											<option value={90}>90 cards</option>
+											<option value={100}>100 cards</option>
+											<option value={120}>120 cards</option>
+											<option value={140}>140 cards</option>
+											<option value={160}>160 cards</option>
+											<option value={180}>180 cards</option>
+											<option value={200}>200 cards</option>
+										</Form.Select>
+									</Form.Group>
+								)}
+							</>
 						) : (
 							<>
 								<Form.Group className="mb-3">

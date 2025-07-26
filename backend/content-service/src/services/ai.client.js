@@ -74,10 +74,29 @@ const generateNoteFromImage = async (image, mimeType) => {
 	}
 };
 
+const convertLanguage = async (content, sourceLanguage, targetLanguage) => {
+	try {
+		logger.info(`Sending request to AI service to convert language from ${sourceLanguage} to ${targetLanguage}.`);
+		const response = await apiClient.post("/convert-language", {
+			content,
+			sourceLanguage,
+			targetLanguage
+		});
+		logger.info("Received translated content from AI service.");
+		return response.data.translatedContent || "";
+	} catch (error) {
+		logger.error({
+			message: "Error calling AI service for language conversion",
+			error: error.message,
+		});
+		return "";
+	}
+};
 
 module.exports = {
 	generateQuizFromAI,
 	generateFlashcardsFromAI,
 	generateExplanationFromAI,
 	generateNoteFromImage,
+	convertLanguage,
 };

@@ -90,13 +90,65 @@ const NoteView = () => {
 	};
 
 	const handleUpdate = async () => {
-		if (!editedNote.title.trim() || !editedNote.content.trim()) {
-			toast.error("Title and content are required");
+		if (!editedNote.title.trim()) {
+			toast.error("Title is required");
 			return;
 		}
+
+		// Check if note has primaryLanguage
+		if (note?.primaryLanguage) {
+			// For notes with primaryLanguage, check if we have content in the selected language
+			const hasEnglishContent =
+				editedNote.englishNoteContent && editedNote.englishNoteContent.trim();
+			const hasHindiContent =
+				editedNote.hindiNoteContent && editedNote.hindiNoteContent.trim();
+
+			if (!hasEnglishContent && !hasHindiContent) {
+				toast.error("Content is required in at least one language");
+				return;
+			}
+		} else {
+			// For legacy notes, check content field
+			if (!editedNote.content.trim()) {
+				toast.error("Content is required");
+				return;
+			}
+		}
+
 		try {
 			setUpdateLoading(true);
-			const response = await axios.put(`/content/notes/${id}`, editedNote, {
+
+			// Prepare the update data
+			const updateData = {
+				title: editedNote.title,
+				folder: editedNote.folder,
+				tags: editedNote.tags,
+			};
+
+			if (note?.primaryLanguage) {
+				// For notes with primaryLanguage, include both language contents
+				updateData.englishNoteContent = editedNote.englishNoteContent;
+				updateData.hindiNoteContent = editedNote.hindiNoteContent;
+				// Determine which language the user is editing
+				if (
+					selectedLanguage === "english" &&
+					editedNote.englishNoteContent &&
+					editedNote.englishNoteContent.trim()
+				) {
+					updateData.primaryLanguage = "english";
+				} else if (
+					selectedLanguage === "hindi" &&
+					editedNote.hindiNoteContent &&
+					editedNote.hindiNoteContent.trim()
+				) {
+					updateData.primaryLanguage = "hindi";
+				}
+			} else {
+				// For legacy notes, use content field
+				updateData.content = editedNote.content;
+			}
+
+			const response = await axios.put(`/content/notes/${id}`, updateData, {
 				headers: {
 					Authorization: `Bearer ${localStorage.getItem("token")}`,
 				},
@@ -547,32 +599,6 @@ const NoteView = () => {
 									</Form.Group>
 									<Form.Group className="mb-3">
 										<Form.Label className="fw-bold">Content</Form.Label>
-										{note?.primaryLanguage && (
-											<ButtonGroup className="mb-2">
-												<Button
-													size="sm"
-													variant={
-														selectedLanguage === "english"
-															? "primary"
-															: "outline-primary"
-													}
-													onClick={() => setSelectedLanguage("english")}
-												>
-													English
-												</Button>
-												<Button
-													size="sm"
-													variant={
-														selectedLanguage === "hindi"
-															? "primary"
-															: "outline-primary"
-													}
-													onClick={() => setSelectedLanguage("hindi")}
-												>
-													Hindi
-												</Button>
-											</ButtonGroup>
-										)}
 										<Form.Control
 											as="textarea"
 											rows={20}
@@ -599,7 +625,9 @@ const NoteView = () => {
 													});
 												}
 											}}
-											placeholder="Enter your note content"
+											placeholder={`Enter your note content in ${
+												selectedLanguage === "english" ? "English" : "Hindi"
+											}`}
 											disabled={updateLoading}
 											style={{ lineHeight: "1.8", fontSize: "1.1rem" }}
 										/>
@@ -647,8 +675,8 @@ const NoteView = () => {
 												<strong>
 													{selectedLanguage === "english" ? "English" : "Hindi"}
 												</strong>{" "}
-												version. Switch language using the buttons above the
-												content area.
+												version. When you save, AI will automatically convert
+												this content to the other language.
 											</div>
 										</Alert>
 									)}
