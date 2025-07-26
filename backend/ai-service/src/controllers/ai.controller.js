@@ -43,7 +43,7 @@ const generateQuiz = async (req, res) => {
 				{ "key": "c", "en": "Option C in English", "hi": "Option C in Hindi" },
 				{ "key": "d", "en": "Option D in English", "hi": "Option D in Hindi" }
 			],
-			"correctAnswerKey": "a",
+			"correctAnswerKey": "d or b or c or a (Make sure the correct answer key is different for each question)",
 			"explanation": { "en": "Explanation in English", "hi": "Explanation in Hindi" }
 		}`;
 	} else if (options.quizType === "true_false") {
@@ -53,7 +53,7 @@ const generateQuiz = async (req, res) => {
 				{ "key": "a", "en": "True", "hi": "सही" },
 				{ "key": "b", "en": "False", "hi": "गलत" }
 			],
-			"correctAnswerKey": "a",
+			"correctAnswerKey": "a or b",
 			"explanation": { "en": "Explanation in English", "hi": "Explanation in Hindi" }
 		}`;
 	} else if (options.quizType === "fill_blank") {
@@ -62,7 +62,7 @@ const generateQuiz = async (req, res) => {
 			"options": [
 				{ "key": "a", "en": "The answer in English", "hi": "The answer in Hindi" }
 			],
-			"correctAnswerKey": "a",
+			"correctAnswerKey": "a or b or c or d",
 			"explanation": { "en": "Explanation in English", "hi": "Explanation in Hindi" }
 		}`;
 	}

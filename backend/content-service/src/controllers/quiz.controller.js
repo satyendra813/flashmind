@@ -66,7 +66,7 @@ const generateQuiz = async (req, res) => {
 			}
 			const flashcards = await Flashcard.find({ deckId: sourceId });
 			content = flashcards
-				.map((card) => `Q: ${card.frontContent}\nA: ${card.backContent}`)
+				.map((card) => `Q: ${card.frontContent}`)
 				.join("\n\n");
 			title = `Quiz: ${deck.name}`;
 			// Ignore numberOfQuestions and timeLimit from frontend for deck
