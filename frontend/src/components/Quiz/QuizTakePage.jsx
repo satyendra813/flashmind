@@ -14,7 +14,7 @@ import { Clock, CheckCircle, ArrowLeft } from "lucide-react";
 import QuizQuestion from "./QuizQuestion";
 import { Modal as RBModal } from "react-bootstrap";
 
-// Utility to detect touch device
+
 const isTouchDevice =
 	typeof window !== "undefined" &&
 	("ontouchstart" in window || navigator.maxTouchPoints > 0);
@@ -46,16 +46,16 @@ const QuizTakePage = () => {
 	const [swipeHandled, setSwipeHandled] = useState(false);
 	const touchStartX = useRef(null);
 	const touchEndX = useRef(null);
-	// Animation state for swipe
+
 	const [swipeDirection, setSwipeDirection] = useState(null); // 'left' or 'right' or null
 	const [isAnimating, setIsAnimating] = useState(false);
 	const [showAllNav, setShowAllNav] = useState(false); // New state for nav view
 
-	// New useEffect to center the active question
+
 	useEffect(() => {
 		if (navScrollRef.current && !showAllNav) {
 			const container = navScrollRef.current;
-			// Find the button inside the container
+
 			const activeButton = container.querySelector(
 				`[data-question-index='${currentQuestionIndex}']`
 			);
@@ -74,7 +74,7 @@ const QuizTakePage = () => {
 		}
 	}, [currentQuestionIndex, showAllNav]);
 
-	// Scroll left/right by a fixed amount
+
 	const scrollNav = (direction) => {
 		const container = navScrollRef.current;
 		if (!container) return;
@@ -82,7 +82,7 @@ const QuizTakePage = () => {
 		container.scrollBy({ left: direction * scrollAmount, behavior: "smooth" });
 	};
 
-	// Drag/slide handlers
+
 	const handleDragStart = (e) => {
 		setIsDragging(true);
 		setDragStartX(e.type === "touchstart" ? e.touches[0].clientX : e.clientX);
@@ -98,7 +98,7 @@ const QuizTakePage = () => {
 		setIsDragging(false);
 	};
 
-	// Prevent click if dragging
+
 	const handleNavButtonClick = (e, idx) => {
 		if (isDragging) {
 			e.preventDefault();
@@ -123,7 +123,7 @@ const QuizTakePage = () => {
 					}
 				);
 				setQuizSession(response.data);
-				// If resuming, restore answers and timer
+
 				if (
 					response.data.sessionId &&
 					response.data.quiz.status === "inprogress" &&
@@ -140,10 +140,10 @@ const QuizTakePage = () => {
 						restoredAnswers.length > 0
 							? restoredAnswers
 							: new Array(response.data.quiz.questions.length).fill({
-									en: "",
-									hi: "",
-									key: "",
-							  })
+								en: "",
+								hi: "",
+								key: "",
+							})
 					);
 					setMarkedForReview(
 						new Array(response.data.quiz.questions.length).fill(false)
@@ -151,10 +151,10 @@ const QuizTakePage = () => {
 					setTimeLeft(
 						session.timeTaken
 							? Math.max(
-									response.data.quiz.timeLimit * 60 -
-										parseInt(session.timeTaken * 60),
-									1
-							  )
+								response.data.quiz.timeLimit * 60 -
+								parseInt(session.timeTaken * 60),
+								1
+							)
 							: response.data.quiz.timeLimit * 60
 					);
 					setQuizStartTime(Date.now());
@@ -191,10 +191,10 @@ const QuizTakePage = () => {
 			}
 		};
 		startQuiz();
-		// eslint-disable-next-line
+
 	}, [quizId]);
 
-	// Start timing when question is shown
+
 	useEffect(() => {
 		if (!quizSession) return;
 		setQuestionTimes((prev) => {
@@ -210,10 +210,10 @@ const QuizTakePage = () => {
 			}
 			return arr;
 		});
-		// eslint-disable-next-line
+
 	}, [currentQuestionIndex, quizSession]);
 
-	// Timer for quiz
+
 	useEffect(() => {
 		let timer;
 		if (timeLeft > 0 && quizSession && !submitLoading) {
@@ -228,7 +228,7 @@ const QuizTakePage = () => {
 			}, 1000);
 		}
 		return () => clearInterval(timer);
-		// eslint-disable-next-line
+
 	}, [timeLeft, quizSession, submitLoading]);
 
 	const handleAnswerSelect = (optionKey) => {
@@ -258,7 +258,7 @@ const QuizTakePage = () => {
 	const goToQuestion = (newIndex) => {
 		setQuestionTimes((prev) => {
 			const arr = [...prev];
-			// Stop timing current question
+
 			if (
 				arr[currentQuestionIndex] &&
 				arr[currentQuestionIndex].start != null
@@ -268,7 +268,7 @@ const QuizTakePage = () => {
 				);
 				arr[currentQuestionIndex].start = null;
 			}
-			// Start timing new question
+
 			if (arr[newIndex] && arr[newIndex].start == null) {
 				arr[newIndex].start = Date.now();
 			}
@@ -299,7 +299,7 @@ const QuizTakePage = () => {
 		setShowSubmittingModal(true);
 		setIsQuizCompleted(true); // FIXED: Mark quiz as completed to prevent blocking
 
-		// Stop timing current question
+
 		setQuestionTimes((prev) => {
 			const arr = [...prev];
 			if (
@@ -313,16 +313,16 @@ const QuizTakePage = () => {
 			}
 			return arr;
 		});
-		// Wait for state update
+
 		setTimeout(async () => {
 			try {
-				// Calculate timeSpent for each question
+
 				const answersWithTime = userAnswers.map((ans, idx) => ({
 					questionIndex: idx,
 					userAnswerKey: ans.key,
 					timeSpent: questionTimes[idx]?.total || 0,
 				}));
-				// Calculate total time taken in minutes
+
 				const timeTakenInMinutes = Math.floor(
 					(quizSession?.quiz?.timeLimit * 60 - timeLeft) / 60
 				);
@@ -340,7 +340,7 @@ const QuizTakePage = () => {
 						},
 					}
 				);
-				// Use regular navigate after quiz completion
+
 				navigate(
 					`/quiz/${quizSession.quiz._id}/results/${quizSession.sessionId}`,
 					{
@@ -364,7 +364,7 @@ const QuizTakePage = () => {
 		return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 	};
 
-	// Save progress API call - improved with proper error handling
+
 	const saveProgress = async () => {
 		if (!quizSession?.sessionId || isSavingProgress) return;
 
@@ -386,7 +386,7 @@ const QuizTakePage = () => {
 				timeSpent: currentTimes[idx]?.total || 0,
 			}));
 
-			// Calculate time taken in minutes
+
 			const timeTakenInMinutes = Math.floor(
 				(quizSession?.quiz?.timeLimit * 60 - timeLeft) / 60
 			);
@@ -410,7 +410,7 @@ const QuizTakePage = () => {
 		}
 	};
 
-	// Save progress using navigator.sendBeacon for unload
+
 	const saveProgressBeacon = () => {
 		if (!quizSession?.sessionId) return;
 
@@ -430,7 +430,7 @@ const QuizTakePage = () => {
 			timeSpent: currentTimes[idx]?.total || 0,
 		}));
 
-		// Calculate time taken in minutes
+
 		const timeTakenInMinutes = Math.floor(
 			(quizSession?.quiz?.timeLimit * 60 - timeLeft) / 60
 		);
@@ -446,14 +446,14 @@ const QuizTakePage = () => {
 				type: "application/json",
 			});
 			navigator.sendBeacon(url, blob);
-		} catch (err) {}
+		} catch (err) { }
 	};
 
-	// Block navigation when quiz is incomplete
+
 	const shouldBlock =
 		!submitLoading && !isQuizCompleted && quizSession && quizSession.sessionId;
 
-	// Block browser navigation and handle back button
+
 	useEffect(() => {
 		if (!shouldBlock) return;
 
@@ -540,7 +540,7 @@ const QuizTakePage = () => {
 		}
 	};
 
-	// beforeunload handler using beacon
+
 	useEffect(() => {
 		const handleBeforeUnload = (e) => {
 			if (shouldBlock && !isSavingProgress) {
@@ -577,7 +577,7 @@ const QuizTakePage = () => {
 		};
 	}, [shouldBlock, isSavingProgress, questionTimes, userAnswers]);
 
-	// Save progress when tab is hidden (e.g. tab switch)
+
 	useEffect(() => {
 		const handleVisibilityChange = () => {
 			if (document.visibilityState === "hidden" && shouldBlock) {
@@ -591,7 +591,7 @@ const QuizTakePage = () => {
 		};
 	}, [shouldBlock]);
 
-	// Auto-save every 30 seconds
+
 	useEffect(() => {
 		if (!shouldBlock) return;
 
@@ -602,7 +602,7 @@ const QuizTakePage = () => {
 		return () => clearInterval(interval);
 	}, [shouldBlock, userAnswers, questionTimes]);
 
-	// Swipe handlers for Question Card
+
 	const handleTouchStart = (e) => {
 		if (!isTouchDevice || swipeHandled || isAnimating) return;
 		touchStartX.current = e.touches[0].clientX;
@@ -639,7 +639,7 @@ const QuizTakePage = () => {
 		touchEndX.current = null;
 	};
 
-	// Handle animation end to change question after swipe
+
 	const handleAnimationEnd = () => {
 		if (swipeDirection === "left") {
 			handleNextQuestion();
@@ -649,7 +649,7 @@ const QuizTakePage = () => {
 		setIsAnimating(false);
 		setSwipeDirection(null);
 	};
-	// Reset swipeHandled when question changes
+
 	useEffect(() => {
 		setSwipeHandled(false);
 	}, [currentQuestionIndex]);
@@ -719,9 +719,8 @@ const QuizTakePage = () => {
 					/>
 				</div>
 				<div
-					className={`d-flex align-items-center position-relative ${
-						showAllNav ? "border rounded p-3 justify-content-center" : ""
-					}`}
+					className={`d-flex align-items-center position-relative ${showAllNav ? "border rounded p-3 justify-content-center" : ""
+						}`}
 					style={{ minHeight: 56 }}
 				>
 					{/* Left Scroll Button - shown only when NOT in showAll mode */}
@@ -744,11 +743,10 @@ const QuizTakePage = () => {
 					{/* Scrollable Nav / Grid Nav */}
 					<div
 						ref={navScrollRef}
-						className={`gap-2 align-items-center ${
-							showAllNav
+						className={`gap-2 align-items-center ${showAllNav
 								? "d-flex flex-wrap justify-content-center"
 								: "flex-nowrap d-flex"
-						}`}
+							}`}
 						style={{
 							overflowX: showAllNav ? "hidden" : "auto",
 							WebkitOverflowScrolling: "touch",
@@ -781,15 +779,14 @@ const QuizTakePage = () => {
 										isCurrent
 											? "primary"
 											: isMarked
-											? "warning"
-											: answered
-											? "success"
-											: "outline-secondary"
+												? "warning"
+												: answered
+													? "success"
+													: "outline-secondary"
 									}
 									size="sm"
-									className={`rounded-circle fw-bold border-2 ${
-										isCurrent ? "shadow" : ""
-									}`}
+									className={`rounded-circle fw-bold border-2 ${isCurrent ? "shadow" : ""
+										}`}
 									style={{
 										width: 40,
 										height: 40,
@@ -808,8 +805,8 @@ const QuizTakePage = () => {
 										isMarked
 											? "Marked for review"
 											: answered
-											? "Answered"
-											: "Unanswered"
+												? "Answered"
+												: "Unanswered"
 									}
 									draggable={false}
 									data-question-index={idx} // Add data attribute
@@ -855,19 +852,18 @@ const QuizTakePage = () => {
 			</div>
 			{/* Question Card */}
 			{currentQuestion && (
-				// Attach touch handlers and animation classes only if touch device
+
 				<div
-					className={`mb-3 ${
-						isAnimating && swipeDirection
+					className={`mb-3 ${isAnimating && swipeDirection
 							? `swipe-animate swipe-${swipeDirection}`
 							: ""
-					}`}
+						}`}
 					{...(isTouchDevice
 						? {
-								onTouchStart: handleTouchStart,
-								onTouchMove: handleTouchMove,
-								onTouchEnd: handleTouchEnd,
-						  }
+							onTouchStart: handleTouchStart,
+							onTouchMove: handleTouchMove,
+							onTouchEnd: handleTouchEnd,
+						}
 						: {})}
 					onAnimationEnd={isAnimating ? handleAnimationEnd : undefined}
 				>
@@ -927,12 +923,12 @@ const QuizTakePage = () => {
 					disabled={submitLoading}
 				>
 					{submitLoading &&
-					currentQuestionIndex ===
+						currentQuestionIndex ===
 						(quizSession?.quiz?.questions?.length || 1) - 1 ? (
 						<Spinner size="sm" animation="border" className="me-2" />
 					) : null}
 					{currentQuestionIndex ===
-					(quizSession?.quiz?.questions?.length || 1) - 1
+						(quizSession?.quiz?.questions?.length || 1) - 1
 						? "Submit Quiz"
 						: "Next"}
 				</Button>

@@ -68,7 +68,7 @@ const StudyPage = () => {
 	}, [id]);
 
 	useEffect(() => {
-		// Update time spent every second during active session
+
 		let interval;
 		if (studySession.startTime && !studySession.isCompleted) {
 			interval = setInterval(() => {
@@ -136,7 +136,7 @@ const StudyPage = () => {
 	const handleCardResponse = async (isCorrect) => {
 		const currentCard = flashcards[currentCardIndex];
 
-		// Record the review
+
 		try {
 			await axios.post(
 				`/content/flashcards/${currentCard._id}/review`,
@@ -167,7 +167,7 @@ const StudyPage = () => {
 			setCurrentCardIndex(currentCardIndex + 1);
 			setFlippedCard(false);
 		} else {
-			// Session completed
+
 			const accuracy = Math.round(
 				(newCorrectAnswers / flashcards.length) * 100
 			);
@@ -193,7 +193,7 @@ const StudyPage = () => {
 
 			setShowResultsModal(true);
 
-			// Show completion toast
+
 			toast.success(
 				`Study session complete! Accuracy: ${accuracy}% in ${timeSpent} minutes`
 			);
@@ -237,8 +237,8 @@ const StudyPage = () => {
 	const currentAccuracy =
 		studySession.completedCards > 0
 			? Math.round(
-					(studySession.correctAnswers / studySession.completedCards) * 100
-			  )
+				(studySession.correctAnswers / studySession.completedCards) * 100
+			)
 			: 0;
 
 	return (
@@ -380,14 +380,14 @@ const StudyPage = () => {
 									<h3 className="text-warning fw-bold mb-1">
 										{flashcards.length > 0
 											? Math.round(
-													flashcards.reduce((acc, card) => {
-														const accuracy =
-															card.reviewCount > 0
-																? (card.correctCount / card.reviewCount) * 100
-																: 0;
-														return acc + accuracy;
-													}, 0) / flashcards.length
-											  )
+												flashcards.reduce((acc, card) => {
+													const accuracy =
+														card.reviewCount > 0
+															? (card.correctCount / card.reviewCount) * 100
+															: 0;
+													return acc + accuracy;
+												}, 0) / flashcards.length
+											)
 											: 0}
 										%
 									</h3>

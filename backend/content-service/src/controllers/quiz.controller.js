@@ -44,9 +44,10 @@ const generateQuiz = async (req, res) => {
 				hindiNoteContent: note.hindiNoteContent,
 			};
 			title = `Quiz: ${note.title}`;
-			// For note: use numberOfQuestions if provided (>0), otherwise use 0
-			effectiveNumberOfQuestions = numberOfQuestions > 0 ? numberOfQuestions : 0;
-			// For note: use timeLimit if numberOfQuestions > 0, otherwise calculate based on generated questions
+
+			effectiveNumberOfQuestions =
+				numberOfQuestions > 0 ? numberOfQuestions : 0;
+
 			effectiveTimeLimit = numberOfQuestions > 0 ? timeLimit : undefined;
 		} else if (source === "deck") {
 			if (!sourceId) {
@@ -70,22 +71,29 @@ const generateQuiz = async (req, res) => {
 				.map((card) => `Q: ${card.frontContent}\nA: ${card.backContent}`)
 				.join("\n\n");
 			title = `Quiz: ${deck.name}`;
-			// For deck: use numberOfQuestions if provided (>0), otherwise use 0
-			effectiveNumberOfQuestions = numberOfQuestions > 0 ? numberOfQuestions : 0;
-			// For deck: use timeLimit if numberOfQuestions > 0, otherwise calculate based on generated questions
+
+			effectiveNumberOfQuestions =
+				numberOfQuestions > 0 ? numberOfQuestions : 0;
+
 			effectiveTimeLimit = numberOfQuestions > 0 ? timeLimit : undefined;
 		} else if (source === "custom") {
 			if (!customPrompt.trim()) {
 				logger.warn(`Custom prompt is required for custom quiz generation.`);
-				return res.status(400).json({ message: "Custom quiz requirement is required" });
+				return res
+					.status(400)
+					.json({ message: "Custom quiz requirement is required" });
 			}
 			if (!req.body.title || !req.body.title.trim()) {
-				logger.warn(`Custom quiz title is required for custom quiz generation.`);
-				return res.status(400).json({ message: "Custom quiz title is required" });
+				logger.warn(
+					`Custom quiz title is required for custom quiz generation.`
+				);
+				return res
+					.status(400)
+					.json({ message: "Custom quiz title is required" });
 			}
 			content = customPrompt;
 			title = req.body.title.trim();
-			// Use frontend values for custom
+
 			effectiveNumberOfQuestions = numberOfQuestions;
 			effectiveTimeLimit = timeLimit;
 		} else {
@@ -109,17 +117,14 @@ const generateQuiz = async (req, res) => {
 
 		if (aiQuestions.length === 0) {
 			logger.warn("AI service returned 0 questions. Creating a fallback.");
-			throw new Error('AI service returned 0 questions.')
+			throw new Error("AI service returned 0 questions.");
 		}
 
-		// Set timeLimit: if provided use it, otherwise calculate based on number of questions
 		let finalTimeLimit;
 		if (source === "note" || source === "deck") {
 			if (effectiveTimeLimit) {
-				// Use provided timeLimit
 				finalTimeLimit = effectiveTimeLimit;
 			} else {
-				// Calculate based on generated questions
 				finalTimeLimit = Math.ceil(aiQuestions.length * 1.5);
 			}
 		} else {
@@ -202,7 +207,6 @@ const startQuizSession = async (req, res) => {
 			return res.status(404).json({ message: "Quiz not found" });
 		}
 
-		// Try to find an in-progress session ID, prioritizing request body.
 		const sessionIdToResume = req.body.sessionId || quiz.activeSessionId;
 
 		if (sessionIdToResume) {
@@ -212,10 +216,11 @@ const startQuizSession = async (req, res) => {
 				userId: req.userId,
 				isCompleted: false,
 			});
-			console.log("resume session")
+			console.log("resume session");
 			if (existingSession) {
-				// If we found a valid session, ensure the quiz document is up-to-date.
-				if (quiz.activeSessionId?.toString() !== existingSession._id.toString()) {
+				if (
+					quiz.activeSessionId?.toString() !== existingSession._id.toString()
+				) {
 					quiz.status = "inprogress";
 					quiz.activeSessionId = existingSession._id;
 					await quiz.save();
@@ -223,17 +228,17 @@ const startQuizSession = async (req, res) => {
 				logger.info(
 					`Resuming existing quiz session, sessionId: ${existingSession._id}`
 				);
-				console.log("start session")
+				console.log("start session");
 				return res.json({
 					message: "Quiz session resumed",
 					sessionId: existingSession._id,
 					quiz,
-					existingSession: existingSession
+					existingSession: existingSession,
 				});
 			}
 		}
-		console.log("new session")
-		// No valid session to resume, create a new one.
+		console.log("new session");
+
 		const session = new QuizSession({
 			userId: req.userId,
 			quizId: quiz._id,
@@ -290,7 +295,7 @@ const completeQuizSession = async (req, res) => {
 
 		let correctAnswers = 0;
 		const processedAnswers = quiz.questions.map((question, index) => {
-			const answerObj = answers?.find(a => a.questionIndex === index) || {};
+			const answerObj = answers?.find((a) => a.questionIndex === index) || {};
 			const userAnswerKey = answerObj.userAnswerKey || "";
 			const isCorrect = userAnswerKey === question.correctAnswerKey;
 			if (isCorrect) correctAnswers++;
@@ -298,16 +303,17 @@ const completeQuizSession = async (req, res) => {
 				questionIndex: index,
 				userAnswerKey,
 				isCorrect,
-				timeSpent: typeof answerObj.timeSpent === "number" ? answerObj.timeSpent : 0,
+				timeSpent:
+					typeof answerObj.timeSpent === "number" ? answerObj.timeSpent : 0,
 			};
 		});
 
 		const score = Math.round((correctAnswers / quiz.questions.length) * 100);
-		// Use provided timeTaken or sum of timeSpent
-		const totalTimeTaken = typeof timeTaken === "number"
-			? timeTaken
-			: processedAnswers.reduce((sum, a) => sum + (a.timeSpent || 0), 0);
 
+		const totalTimeTaken =
+			typeof timeTaken === "number"
+				? timeTaken
+				: processedAnswers.reduce((sum, a) => sum + (a.timeSpent || 0), 0);
 
 		session.answers = processedAnswers;
 		session.score = score;
@@ -317,7 +323,7 @@ const completeQuizSession = async (req, res) => {
 		session.completedAt = new Date();
 		session.isCompleted = true;
 		quiz.isCompleted = true;
-		quiz.status = 'completed';
+		quiz.status = "completed";
 		quiz.activeSessionId = null;
 		await session.save();
 		await quiz.save();
@@ -349,7 +355,7 @@ const getQuizResults = async (req, res) => {
 		const sessions = await QuizSession.find({
 			quizId: req.params.id,
 			userId: req.userId,
-			isCompleted: true
+			isCompleted: true,
 		}).sort({ completedAt: -1 });
 		if (sessions.length === 0) {
 			logger.info(`No quiz results found for quizId: ${req.params.id}`);
@@ -423,7 +429,10 @@ const deleteQuiz = async (req, res) => {
 const getSessionHistory = async (req, res) => {
 	try {
 		logger.info(`Fetching session history for user: ${req.userId}`);
-		const sessions = await QuizSession.find({ userId: req.userId, isCompleted: true })
+		const sessions = await QuizSession.find({
+			userId: req.userId,
+			isCompleted: true,
+		})
 			.populate("quizId", "title")
 			.sort({ completedAt: -1 })
 			.limit(20);
@@ -453,10 +462,12 @@ const getQuizExplanation = async (req, res) => {
 			userId: req.userId,
 		});
 		if (!session) {
-			logger.warn(`Quiz session not found for explanation, sessionId: ${req.params.sessionId}`);
+			logger.warn(
+				`Quiz session not found for explanation, sessionId: ${req.params.sessionId}`
+			);
 			return res.status(404).json({ message: "Quiz session not found" });
 		}
-		// Build explanation array from quiz.questions
+
 		const explanation = quiz.questions.map((q) => ({
 			question: q.question,
 			explanation: q.explanation,
@@ -477,7 +488,6 @@ const getQuizExplanation = async (req, res) => {
 	}
 };
 
-// PATCH /quizzes/:id/session/:sessionId/save-progress
 const saveQuizProgress = async (req, res) => {
 	try {
 		const { answers, timeTaken } = req.body;
@@ -489,7 +499,7 @@ const saveQuizProgress = async (req, res) => {
 			_id: sessionId,
 			quizId: id,
 			userId: req.userId,
-			isCompleted: false
+			isCompleted: false,
 		});
 		if (!session) return res.status(404).json({ message: "Session not found" });
 
@@ -497,13 +507,16 @@ const saveQuizProgress = async (req, res) => {
 		session.timeTaken = timeTaken;
 		await session.save();
 
-		quiz.status = 'inprogress';
+		quiz.status = "inprogress";
 		quiz.activeSessionId = sessionId;
 		await quiz.save();
 
 		res.json({ message: "Progress saved" });
 	} catch (error) {
-		logger.error({ message: "Error saving quiz progress", error: error.message });
+		logger.error({
+			message: "Error saving quiz progress",
+			error: error.message,
+		});
 		res.status(500).json({ message: "Server error saving progress" });
 	}
 };

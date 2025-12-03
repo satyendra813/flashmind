@@ -12,10 +12,10 @@ const noteSchema = new mongoose.Schema(
 		englishNoteContent: { type: String, default: "" },
 		hindiNoteContent: { type: String, default: "" },
 		content: { type: String }, // For backward compatibility
-		// Single file support (legacy)
+
 		fileId: { type: mongoose.Schema.Types.ObjectId, ref: "fs.files" },
 		fileName: String,
-		// Multiple files support
+
 		fileIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "fs.files" }],
 		fileNames: [String],
 		fileType: String,
@@ -26,7 +26,12 @@ const noteSchema = new mongoose.Schema(
 	{ timestamps: true }
 );
 
-noteSchema.index({ title: "text", englishNoteContent: "text", hindiNoteContent: "text", content: "text" });
+noteSchema.index({
+	title: "text",
+	englishNoteContent: "text",
+	hindiNoteContent: "text",
+	content: "text",
+});
 
 const Note = mongoose.model("Note", noteSchema);
 

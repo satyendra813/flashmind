@@ -38,7 +38,7 @@ const QuizExplanationPage = () => {
 			}
 		};
 		fetchExplanation();
-		// eslint-disable-next-line
+
 	}, [quizId, sessionId, explanation]);
 
 	if (loading) {
@@ -108,7 +108,7 @@ const QuizExplanationPage = () => {
 				</div>
 			)}
 			{Array.isArray(explanation?.explanation) &&
-			explanation.explanation.length > 0 ? (
+				explanation.explanation.length > 0 ? (
 				explanation.explanation.map((q, idx) => {
 					const answer = explanation.answers?.find(
 						(a) => a.questionIndex === idx

@@ -34,7 +34,7 @@ const generateFlashcards = async (req, res) => {
 					`Custom flashcard generation failed for user: ${req.userId}. Title and custom prompt are required.`
 				);
 				return res.status(400).json({
-					message: "Title and custom prompt are required for custom flashcards"
+					message: "Title and custom prompt are required for custom flashcards",
 				});
 			}
 			content = customPrompt;
@@ -56,11 +56,18 @@ const generateFlashcards = async (req, res) => {
 				);
 				return res.status(404).json({ message: "Note not found" });
 			}
-			content = note.primaryLanguage && note.primaryLanguage?.toLowerCase() === "english" ? note.englishNoteContent : note.primaryLanguage && note.primaryLanguage?.toLowerCase() === "hindi" ? note.hindiNoteContent : note.content;
+			content =
+				note.primaryLanguage &&
+				note.primaryLanguage?.toLowerCase() === "english"
+					? note.englishNoteContent
+					: note.primaryLanguage &&
+					  note.primaryLanguage?.toLowerCase() === "hindi"
+					? note.hindiNoteContent
+					: note.content;
 			deckName = `${note.title} - Flashcards`;
 			deckDescription = `AI-generated flashcards from ${note.title}`;
 			deckTags = [note.folder];
-			// For note sources, use numberOfCards as provided by user
+
 			effectiveNumberOfCards = numberOfCards;
 			effectiveTotalFlashcard = totalFlashcard;
 		}
@@ -93,7 +100,11 @@ const generateFlashcards = async (req, res) => {
 
 		if (aiFlashcards.length === 0) {
 			logger.warn("AI service returned 0 flashcards. Creating a fallback.");
-			return res.status(400).json({ message: "AI service returned 0 flashcards. Please try again." });
+			return res
+				.status(400)
+				.json({
+					message: "AI service returned 0 flashcards. Please try again.",
+				});
 		}
 
 		const flashcardsToSave = aiFlashcards.map(
@@ -117,13 +128,11 @@ const generateFlashcards = async (req, res) => {
 			`Generated and saved ${savedFlashcards.length} flashcards for deckId: ${deck._id}`
 		);
 
-		res
-			.status(201)
-			.json({
-				message: "Flashcards generated successfully",
-				deck,
-				flashcards: savedFlashcards,
-			});
+		res.status(201).json({
+			message: "Flashcards generated successfully",
+			deck,
+			flashcards: savedFlashcards,
+		});
 	} catch (error) {
 		logger.error({
 			message: "Server error generating flashcards",

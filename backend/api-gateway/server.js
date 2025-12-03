@@ -18,18 +18,17 @@ app.use(
 	})
 );
 
-app.options("*", cors({
-	origin: config.FRONTEND_URL,
-	credentials: true,
-}));
+app.options(
+	"*",
+	cors({
+		origin: config.FRONTEND_URL,
+		credentials: true,
+	})
+);
 
 app.use(requestLogger);
 app.use(helmet());
 app.use(rateLimiter);
-
-// IMPORTANT: Do NOT use express.json() or express.urlencoded() before proxy routes to avoid interfering with file uploads.
-// app.use(express.json({ limit: "500mb" }));
-// app.use(express.urlencoded({ extended: true, limit: "500mb" }));
 
 app.use("/", mainRouter);
 

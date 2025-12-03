@@ -190,7 +190,7 @@ const _executeModelRequest = async (prompt, expectedCount, fixJson = true) => {
 	for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
 		try {
 			const model = genAI.getGenerativeModel({
-				model: "gemini-1.5-flash",
+				model: "gemini-3-pro-preview",
 				generationConfig: {
 					temperature: 0.4,
 					topP: 0.9,
@@ -532,9 +532,9 @@ const _salvagePartialJson = (text) => {
  * @throws {Error} Throws an error if the AI call fails or the response cannot be parsed into valid JSON.
  */
 const generateTextFromImage = async (prompt, image, mimeType) => {
-	// const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+	// const model = genAI.getGenerativeModel({ model: "gemini-3-pro-preview" });
 	const model = genAI.getGenerativeModel({
-		model: "gemini-1.5-flash",
+		model: "gemini-3-pro-preview",
 		generationConfig: {
 			temperature: 0.4,
 			topP: 0.9,
@@ -599,7 +599,7 @@ const convertLanguage = async (content, sourceLanguage, targetLanguage) => {
 	}
 
 	const model = genAI.getGenerativeModel({
-		model: "gemini-1.5-flash",
+		model: "gemini-3-pro-preview",
 		generationConfig: {
 			temperature: 0.3, // Lower temperature for more consistent translation
 			topP: 0.9,

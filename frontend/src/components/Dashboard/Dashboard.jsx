@@ -78,7 +78,7 @@ const Dashboard = () => {
 			setRecentActivity(activityRes.data);
 			setPerformanceData(performanceRes.data);
 		} catch (error) {
-			// Set default data if API fails
+
 			setStats({
 				totalNotes: 0,
 				totalFlashcards: 0,

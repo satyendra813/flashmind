@@ -139,19 +139,19 @@ const Quiz = () => {
 			}
 			setGenerateLoading(true);
 			const optionsToSend = { ...generateOptions };
-			// Remove language if present
+
 			delete optionsToSend.language;
 
 			if (
 				generateOptions.source === "note" ||
 				generateOptions.source === "deck"
 			) {
-				// For note/deck: only send numberOfQuestions if > 0, only send timeLimit if numberOfQuestions > 0
+
 				if (generateOptions.numberOfQuestions === 0) {
 					optionsToSend.numberOfQuestions = 0;
 					delete optionsToSend.timeLimit;
 				} else {
-					// numberOfQuestions is selected, timeLimit is required
+
 					if (!generateOptions.timeLimit) {
 						toast.error(
 							"Time limit is required when number of questions is specified"
@@ -161,7 +161,7 @@ const Quiz = () => {
 					}
 				}
 			} else if (generateOptions.source === "custom") {
-				// For custom: both are required
+
 				if (!generateOptions.numberOfQuestions || !generateOptions.timeLimit) {
 					toast.error(
 						"Number of questions and time limit are required for custom quizzes"
@@ -203,8 +203,8 @@ const Quiz = () => {
 	const startQuiz = async (quiz) => {
 		try {
 			setStartQuizLoading(quiz._id);
-			// Start quiz session (do not call API here, let take page handle resume)
-			// Instead of opening modal, navigate to take page
+
+
 			navigate(`/quiz/${quiz._id}/take`, {
 				state: { sessionId: quiz.activeSessionId || null },
 			});
@@ -212,53 +212,6 @@ const Quiz = () => {
 			toast.error("Failed to start quiz");
 		} finally {
 			setStartQuizLoading(null);
-		}
-	};
-
-	const handleAnswerSelect = (answer) => {
-		const newAnswers = [...userAnswers];
-		newAnswers[currentQuestionIndex] = answer;
-		setUserAnswers(newAnswers);
-	};
-
-	const handleNextQuestion = () => {
-		if (
-			currentQuestionIndex <
-			(currentQuiz?.quiz?.questions?.length || 0) - 1
-		) {
-			setCurrentQuestionIndex(currentQuestionIndex + 1);
-		} else {
-			handleSubmitQuiz();
-		}
-	};
-
-	const handlePreviousQuestion = () => {
-		if (currentQuestionIndex > 0) {
-			setCurrentQuestionIndex(currentQuestionIndex - 1);
-		}
-	};
-
-	const handleSubmitQuiz = async () => {
-		try {
-			const response = await axios.post(
-				`/content/quizzes/${currentQuiz?.quiz?._id}/complete`,
-				{
-					sessionId: currentQuiz.sessionId,
-					answers: userAnswers,
-				},
-				{
-					headers: {
-						Authorization: `Bearer ${localStorage.getItem("token")}`,
-					},
-				}
-			);
-
-			setQuizResults(response.data);
-			setShowQuizModal(false);
-			setShowResultsModal(true);
-			fetchData();
-		} catch (error) {
-			toast.error("Failed to submit quiz");
 		}
 	};
 
@@ -280,12 +233,6 @@ const Quiz = () => {
 				setDeleteQuizLoading(null);
 			}
 		}
-	};
-
-	const formatTime = (seconds) => {
-		const minutes = Math.floor(seconds / 60);
-		const remainingSeconds = seconds % 60;
-		return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 	};
 
 	const QuizCard = ({ quiz }) => (
@@ -325,12 +272,12 @@ const Quiz = () => {
 									<Play size={12} className="me-1" />
 									<span>
 										{quiz.activeSessionId === null &&
-										quiz.status === "completed"
+											quiz.status === "completed"
 											? "Retake"
 											: quiz.status === "inprogress" &&
-											  quiz.activeSessionId !== null
-											? "Resume"
-											: "Start"}
+												quiz.activeSessionId !== null
+												? "Resume"
+												: "Start"}
 									</span>
 								</div>
 							</div>
@@ -377,31 +324,31 @@ const Quiz = () => {
 
 	const currentQuestion = currentQuiz?.quiz?.questions?.[currentQuestionIndex];
 
-	// Calculate statistics
+
 	const totalQuizzes = new Set(
 		quizHistory.map((session) => session.quizId._id.toString())
 	).size;
 
-	// Completed quizzes = sessions where completedAt exists
+
 	const completedQuizzesList = quizHistory.filter(
 		(session) => session.completedAt
 	);
 
-	// Count of completed quizzes
+
 	const completedQuizzes = completedQuizzesList.length;
 
-	// Average score
+
 	const averageScore =
 		completedQuizzes > 0
 			? Math.round(
-					completedQuizzesList.reduce(
-						(acc, session) => acc + session.score,
-						0
-					) / completedQuizzes
-			  )
+				completedQuizzesList.reduce(
+					(acc, session) => acc + session.score,
+					0
+				) / completedQuizzes
+			)
 			: 0;
 
-	// Best score
+
 	const bestScore =
 		completedQuizzes > 0
 			? Math.max(...completedQuizzesList.map((session) => session.score))
@@ -628,27 +575,27 @@ const Quiz = () => {
 
 						{(generateOptions.source === "note" ||
 							generateOptions.source === "deck") && (
-							<Form.Group className="mb-3">
-								<Form.Label>Number of Questions (Optional)</Form.Label>
-								<Form.Control
-									type="number"
-									min="0"
-									max="200"
-									value={generateOptions.numberOfQuestions}
-									onChange={(e) =>
-										setGenerateOptions({
-											...generateOptions,
-											numberOfQuestions: parseInt(e.target.value) || 0,
-										})
-									}
-									placeholder="Enter number of questions (0 for auto-generate)"
-								/>
-								<Form.Text className="text-muted">
-									Enter 0 to auto-generate based on content, or specify a number
-									between 1-200
-								</Form.Text>
-							</Form.Group>
-						)}
+								<Form.Group className="mb-3">
+									<Form.Label>Number of Questions (Optional)</Form.Label>
+									<Form.Control
+										type="number"
+										min="0"
+										max="200"
+										value={generateOptions.numberOfQuestions}
+										onChange={(e) =>
+											setGenerateOptions({
+												...generateOptions,
+												numberOfQuestions: parseInt(e.target.value),
+											})
+										}
+										placeholder="Enter number of questions (0 for auto-generate)"
+									/>
+									<Form.Text className="text-muted">
+										Enter 0 to auto-generate based on content, or specify a number
+										between 1-200
+									</Form.Text>
+								</Form.Group>
+							)}
 
 						{generateOptions.source === "custom" && (
 							<Form.Group className="mb-3">
@@ -661,7 +608,7 @@ const Quiz = () => {
 									onChange={(e) =>
 										setGenerateOptions({
 											...generateOptions,
-											numberOfQuestions: parseInt(e.target.value) || 10,
+											numberOfQuestions: parseInt(e.target.value),
 										})
 									}
 									placeholder="Enter number of questions"
@@ -673,7 +620,7 @@ const Quiz = () => {
 						{((generateOptions.source === "note" ||
 							generateOptions.source === "deck") &&
 							generateOptions.numberOfQuestions > 0) ||
-						generateOptions.source === "custom" ? (
+							generateOptions.source === "custom" ? (
 							<Form.Group className="mb-3">
 								<Form.Label>Time Limit (minutes)</Form.Label>
 								<Form.Control
@@ -684,7 +631,7 @@ const Quiz = () => {
 									onChange={(e) =>
 										setGenerateOptions({
 											...generateOptions,
-											timeLimit: parseInt(e.target.value) || 15,
+											timeLimit: parseInt(e.target.value),
 										})
 									}
 									placeholder="Enter time limit in minutes"
@@ -709,7 +656,7 @@ const Quiz = () => {
 							generateLoading ||
 							(generateOptions.source === "custom"
 								? !generateOptions.customPrompt.trim() ||
-								  !generateOptions.title?.trim()
+								!generateOptions.title?.trim()
 								: !generateOptions.sourceId)
 						}
 					>
@@ -764,8 +711,8 @@ const Quiz = () => {
 													session.score >= 80
 														? "success"
 														: session.score >= 60
-														? "warning"
-														: "danger"
+															? "warning"
+															: "danger"
 												}
 												className="mb-2"
 											>

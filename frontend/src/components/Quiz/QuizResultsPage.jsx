@@ -28,14 +28,14 @@ const QuizResultsPage = () => {
 					);
 					setResults(response.data);
 				} catch (error) {
-					// Optionally handle error
+
 				} finally {
 					setLoading(false);
 				}
 			}
 		};
 		fetchResults();
-		// eslint-disable-next-line
+
 	}, [sessionId, results]);
 
 	if (loading || !results) {
@@ -58,21 +58,20 @@ const QuizResultsPage = () => {
 		<div className="container py-4">
 			<div className="text-center mb-4">
 				<div
-					className={`rounded-circle p-4 mx-auto mb-3 d-inline-flex ${
-						results.score >= 80
+					className={`rounded-circle p-4 mx-auto mb-3 d-inline-flex ${results.score >= 80
 							? "bg-success"
 							: results.score >= 60
-							? "bg-warning"
-							: "bg-danger"
-					} bg-opacity-10`}
+								? "bg-warning"
+								: "bg-danger"
+						} bg-opacity-10`}
 				>
 					<Award
 						className={
 							results.score >= 80
 								? "text-success"
 								: results.score >= 60
-								? "text-warning"
-								: "text-danger"
+									? "text-warning"
+									: "text-danger"
 						}
 						size={48}
 					/>
@@ -127,22 +126,22 @@ const QuizResultsPage = () => {
 					results.score >= 80
 						? "success"
 						: results.score >= 60
-						? "warning"
-						: "danger"
+							? "warning"
+							: "danger"
 				}
 			>
 				<strong>
 					{results.score >= 80
 						? "Excellent work!"
 						: results.score >= 60
-						? "Good job!"
-						: "Keep studying!"}
+							? "Good job!"
+							: "Keep studying!"}
 				</strong>
 				{results.score >= 80
 					? " You have a strong understanding of the material."
 					: results.score >= 60
-					? " You're on the right track. Review the incorrect answers."
-					: " Consider reviewing the material and trying again."}
+						? " You're on the right track. Review the incorrect answers."
+						: " Consider reviewing the material and trying again."}
 			</Alert>
 			<div className="d-flex justify-content-center gap-3 mt-4">
 				<Button variant="secondary" onClick={() => navigate("/quiz")}>

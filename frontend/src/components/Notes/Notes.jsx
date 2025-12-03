@@ -91,7 +91,7 @@ const Notes = () => {
 			const notesData = response.data.notes || [];
 			setNotes(notesData);
 
-			// Extract unique folders
+
 			const uniqueFolders = [...new Set(notesData.map((note) => note.folder))];
 			setFolders(uniqueFolders);
 		} catch (error) {
@@ -137,7 +137,7 @@ const Notes = () => {
 		setUploadProgress(0);
 
 		try {
-			// Create a single FormData with all files, preserving order
+
 			const formData = new FormData();
 			acceptedFiles.forEach((file, index) => {
 				formData.append("files", file);
@@ -193,7 +193,7 @@ const Notes = () => {
 				return;
 			}
 
-			// Check if we have content in the selected language
+
 			const hasContent =
 				createLanguage === "english"
 					? newNote.englishNoteContent && newNote.englishNoteContent.trim()
@@ -206,7 +206,7 @@ const Notes = () => {
 
 			setCreateLoading(true);
 
-			// Prepare the create data
+
 			const createData = {
 				title: newNote.title,
 				folder: newNote.folder,
@@ -251,9 +251,9 @@ const Notes = () => {
 				return;
 			}
 
-			// Check if note has primaryLanguage
+
 			if (selectedNote.primaryLanguage) {
-				// For notes with primaryLanguage, check if we have content in the selected language
+
 				const hasEnglishContent =
 					editNote.englishNoteContent && editNote.englishNoteContent.trim();
 				const hasHindiContent =
@@ -264,7 +264,7 @@ const Notes = () => {
 					return;
 				}
 			} else {
-				// For legacy notes, check content field
+
 				if (!editNote.content.trim()) {
 					toast.error("Content is required");
 					return;
@@ -273,7 +273,7 @@ const Notes = () => {
 
 			setUpdateLoading(true);
 
-			// Prepare the update data
+
 			const updateData = {
 				title: editNote.title,
 				folder: editNote.folder,
@@ -281,10 +281,10 @@ const Notes = () => {
 			};
 
 			if (selectedNote.primaryLanguage) {
-				// For notes with primaryLanguage, include both language contents
+
 				updateData.englishNoteContent = editNote.englishNoteContent;
 				updateData.hindiNoteContent = editNote.hindiNoteContent;
-				// Determine which language the user is editing
+
 				if (editNote.englishNoteContent && editNote.englishNoteContent.trim()) {
 					updateData.primaryLanguage = "english";
 				} else if (
@@ -294,7 +294,7 @@ const Notes = () => {
 					updateData.primaryLanguage = "hindi";
 				}
 			} else {
-				// For legacy notes, use content field
+
 				updateData.content = editNote.content;
 			}
 
@@ -346,7 +346,7 @@ const Notes = () => {
 			englishNoteContent: note.englishNoteContent || "",
 			hindiNoteContent: note.hindiNoteContent || "",
 		});
-		// Set default language for editing
+
 		setEditLanguage(note.primaryLanguage === "hindi" ? "hindi" : "english");
 		setShowEditModal(true);
 	};
@@ -681,9 +681,8 @@ const Notes = () => {
 										});
 									}
 								}}
-								placeholder={`Enter your note content in ${
-									createLanguage === "english" ? "English" : "Hindi"
-								}`}
+								placeholder={`Enter your note content in ${createLanguage === "english" ? "English" : "Hindi"
+									}`}
 							/>
 						</Form.Group>
 					</Form>
@@ -806,11 +805,10 @@ const Notes = () => {
 											});
 										}
 									}}
-									placeholder={`Enter your note content in ${
-										selectedNote?.primaryLanguage?.toLowerCase() === "english"
+									placeholder={`Enter your note content in ${selectedNote?.primaryLanguage?.toLowerCase() === "english"
 											? "English"
 											: "Hindi"
-									}`}
+										}`}
 								/>
 							) : (
 								<Form.Control

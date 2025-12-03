@@ -114,9 +114,9 @@ const Flashcards = () => {
 			setGenerateLoading(true);
 			const optionsToSend = { ...generateOptions };
 			if (generateOptions.source === "note") {
-				// For note sources, send the numberOfCards as provided by user (including 0 for auto-generate)
+
 			} else if (generateOptions.source === "custom") {
-				// For custom sources, ensure numberOfCards is set to 10 if not specified
+
 				optionsToSend.numberOfCards = generateOptions.numberOfCards || 10;
 			}
 			const response = await axios.post(
@@ -210,7 +210,7 @@ const Flashcards = () => {
 			return;
 		}
 
-		// Navigate to the dedicated study page using React Router
+
 		navigate(`/flashcards/study/${deck._id}`);
 	};
 
@@ -287,20 +287,20 @@ const Flashcards = () => {
 		);
 	}
 
-	// Calculate statistics
+
 	const totalCards = flashcards.length;
 	const totalDecks = decks.length;
 	const averageAccuracy =
 		flashcards.length > 0
 			? Math.round(
-					flashcards.reduce((acc, card) => {
-						const accuracy =
-							card.reviewCount > 0
-								? (card.correctCount / card.reviewCount) * 100
-								: 0;
-						return acc + accuracy;
-					}, 0) / flashcards.length
-			  )
+				flashcards.reduce((acc, card) => {
+					const accuracy =
+						card.reviewCount > 0
+							? (card.correctCount / card.reviewCount) * 100
+							: 0;
+					return acc + accuracy;
+				}, 0) / flashcards.length
+			)
 			: 0;
 
 	return (
@@ -779,7 +779,7 @@ const Flashcards = () => {
 							generateLoading ||
 							(generateOptions.source === "custom"
 								? !generateOptions.customPrompt.trim() ||
-								  !generateOptions.title?.trim()
+								!generateOptions.title?.trim()
 								: !generateOptions.sourceId)
 						}
 					>

@@ -3,29 +3,33 @@ const openrouterService = require("../services/openrouter.service");
 const config = require("../config");
 const logger = require("../utils/logger");
 
-const AI_PROVIDER = config.aiProvider || 'gemini';
-const aiService = AI_PROVIDER === 'openrouter' ? openrouterService : geminiService;
+const AI_PROVIDER = config.aiProvider || "gemini";
+const aiService =
+	AI_PROVIDER === "openrouter" ? openrouterService : geminiService;
 
 const generateQuiz = async (req, res) => {
 	const { content, options } = req.body;
 
 	if (!content && !(options.customPrompt && options.source === "custom")) {
-		return res.status(400).json({ message: "Request must include content or a custom prompt." });
+		return res
+			.status(400)
+			.json({ message: "Request must include content or a custom prompt." });
 	}
 	if (!options || !options.quizType) {
-		return res.status(400).json({ message: "Request must include options with numberOfQuestions and quizType." });
+		return res
+			.status(400)
+			.json({
+				message:
+					"Request must include options with numberOfQuestions and quizType.",
+			});
 	}
 
 	logger.info({ message: "Received request to generate quiz", options });
 
-	// --- PROMPT CONSTRUCTION ---
-	// We build a "basePrompt" containing only the rules and JSON format.
-	// The full 'content' is passed separately to the service for analysis.
 	let basePrompt = "";
 	if (options.customPrompt && options.source === "custom") {
 		basePrompt += `Based on the following custom requirement.\nCustom Requirement: ${options.customPrompt}\n`;
 	} else {
-		// The service will handle the content, so we just provide context.
 		basePrompt += `From the provided source content.\n`;
 	}
 
@@ -33,7 +37,6 @@ const generateQuiz = async (req, res) => {
 	basePrompt += `For each question, provide both English and Hindi versions for all fields.\n`;
 	basePrompt += `Return a valid JSON array where each question has the following structure:\n`;
 
-	// Add the specific JSON structure example for the requested quiz type.
 	if (options.quizType === "multiple_choice") {
 		basePrompt += `{
 			"question": { "en": "The question in English", "hi": "The question in Hindi" },
@@ -70,24 +73,26 @@ const generateQuiz = async (req, res) => {
 	basePrompt += `\nMake sure questions are unique, educational, clear, and test understanding.\nReturn ONLY the JSON array, with no other text, comments, or markdown formatting.`;
 
 	try {
-		// --- UPDATED SERVICE CALL ---
-		// We now pass the basePrompt, the number of questions, and the raw content
-		// as three separate arguments to our intelligent service.
 		const questions = await aiService.generateContent(
 			basePrompt,
 			options.numberOfQuestions,
 			content
 		);
 
-		// Handle the case where the AI fails to generate any questions
 		if (!questions || questions.length === 0) {
-			logger.warn("AI service returned no questions. The content might be unsuitable or the request failed after retries.");
-			return res.status(500).json({ message: "The AI service failed to generate questions. Please try again with different content or options." });
+			logger.warn(
+				"AI service returned no questions. The content might be unsuitable or the request failed after retries."
+			);
+			return res
+				.status(500)
+				.json({
+					message:
+						"The AI service failed to generate questions. Please try again with different content or options.",
+				});
 		}
 
 		logger.info(`Successfully generated ${questions.length} quiz questions.`);
 		res.status(200).json({ questions });
-
 	} catch (error) {
 		logger.error({
 			message: "Failed to generate quiz questions in controller",
@@ -95,7 +100,9 @@ const generateQuiz = async (req, res) => {
 		});
 		res
 			.status(500)
-			.json({ message: "A critical error occurred in the AI generation service." });
+			.json({
+				message: "A critical error occurred in the AI generation service.",
+			});
 	}
 };
 
@@ -146,7 +153,11 @@ const generateFlashcards = async (req, res) => {
 
 const generateExplanation = async (req, res) => {
 	const { questions, answers } = req.body;
-	logger.info({ message: "Received request to generate explanation", questions, answers });
+	logger.info({
+		message: "Received request to generate explanation",
+		questions,
+		answers,
+	});
 
 	const prompt = `
 		You are an educational AI that helps explain multiple-choice questions.
@@ -182,7 +193,6 @@ const generateExplanation = async (req, res) => {
 		]
 	`;
 
-
 	try {
 		const explanation = await aiService.generateContent(
 			prompt,
@@ -194,7 +204,9 @@ const generateExplanation = async (req, res) => {
 				message: "Failed to generate explanation",
 				error: "No explanation generated",
 			});
-			return res.status(500).json({ message: "Failed to generate explanation from AI service" });
+			return res
+				.status(500)
+				.json({ message: "Failed to generate explanation from AI service" });
 		}
 		logger.info(`Successfully generated explanation.`);
 		res.status(200).json({ explanation });
@@ -203,7 +215,9 @@ const generateExplanation = async (req, res) => {
 			message: "Failed to generate explanation",
 			error: error.message,
 		});
-		res.status(500).json({ message: "Failed to generate explanation from AI service" });
+		res
+			.status(500)
+			.json({ message: "Failed to generate explanation from AI service" });
 	}
 };
 
@@ -211,7 +225,9 @@ const generateNoteFromImage = async (req, res) => {
 	const { image, mimeType } = req.body;
 
 	if (!image || !mimeType) {
-		return res.status(400).json({ message: "Request must include an image and a mimeType." });
+		return res
+			.status(400)
+			.json({ message: "Request must include an image and a mimeType." });
 	}
 
 	logger.info({ message: "Received request to generate note from image" });
@@ -243,22 +259,34 @@ const generateNoteFromImage = async (req, res) => {
 	`;
 
 	try {
-		const noteContent = await geminiService.generateTextFromImage(prompt, image, mimeType);
+		const noteContent = await geminiService.generateTextFromImage(
+			prompt,
+			image,
+			mimeType
+		);
 
 		if (!noteContent) {
 			logger.warn("AI service returned no content for the image.");
-			return res.status(500).json({ message: "The AI service failed to generate the note. The image may not contain clear text." });
+			return res
+				.status(500)
+				.json({
+					message:
+						"The AI service failed to generate the note. The image may not contain clear text.",
+				});
 		}
 
 		logger.info("Successfully generated note from image.");
 		res.status(200).json({ noteContent });
-
 	} catch (error) {
 		logger.error({
 			message: "Failed to generate note from image in controller",
 			error: error.message,
 		});
-		res.status(500).json({ message: "A critical error occurred in the AI generation service." });
+		res
+			.status(500)
+			.json({
+				message: "A critical error occurred in the AI generation service.",
+			});
 	}
 };
 
@@ -266,49 +294,55 @@ const convertLanguage = async (req, res) => {
 	const { content, sourceLanguage, targetLanguage } = req.body;
 
 	if (!content || !sourceLanguage || !targetLanguage) {
-		return res.status(400).json({ 
-			message: "Request must include content, sourceLanguage, and targetLanguage." 
+		return res.status(400).json({
+			message:
+				"Request must include content, sourceLanguage, and targetLanguage.",
 		});
 	}
 
-	if (!['english', 'hindi'].includes(sourceLanguage.toLowerCase()) || 
-		!['english', 'hindi'].includes(targetLanguage.toLowerCase())) {
-		return res.status(400).json({ 
-			message: "sourceLanguage and targetLanguage must be either 'english' or 'hindi'." 
+	if (
+		!["english", "hindi"].includes(sourceLanguage.toLowerCase()) ||
+		!["english", "hindi"].includes(targetLanguage.toLowerCase())
+	) {
+		return res.status(400).json({
+			message:
+				"sourceLanguage and targetLanguage must be either 'english' or 'hindi'.",
 		});
 	}
 
-	logger.info({ 
-		message: "Received request to convert language", 
-		sourceLanguage, 
-		targetLanguage 
+	logger.info({
+		message: "Received request to convert language",
+		sourceLanguage,
+		targetLanguage,
 	});
 
 	try {
-		// Use the dedicated convertLanguage method from the AI service
-		const translatedContent = await aiService.convertLanguage(content, sourceLanguage, targetLanguage);
+		const translatedContent = await aiService.convertLanguage(
+			content,
+			sourceLanguage,
+			targetLanguage
+		);
 
 		if (!translatedContent) {
 			logger.warn("AI service returned no translated content.");
-			return res.status(500).json({ 
-				message: "The AI service failed to translate the content." 
+			return res.status(500).json({
+				message: "The AI service failed to translate the content.",
 			});
 		}
 
 		logger.info("Successfully converted language.");
-		res.status(200).json({ 
+		res.status(200).json({
 			translatedContent,
 			sourceLanguage,
-			targetLanguage
+			targetLanguage,
 		});
-
 	} catch (error) {
 		logger.error({
 			message: "Failed to convert language in controller",
 			error: error.message,
 		});
-		res.status(500).json({ 
-			message: "A critical error occurred in the AI translation service." 
+		res.status(500).json({
+			message: "A critical error occurred in the AI translation service.",
 		});
 	}
 };

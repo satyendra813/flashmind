@@ -95,9 +95,9 @@ const NoteView = () => {
 			return;
 		}
 
-		// Check if note has primaryLanguage
+
 		if (note?.primaryLanguage) {
-			// For notes with primaryLanguage, check if we have content in the selected language
+
 			const hasEnglishContent =
 				editedNote.englishNoteContent && editedNote.englishNoteContent.trim();
 			const hasHindiContent =
@@ -108,7 +108,7 @@ const NoteView = () => {
 				return;
 			}
 		} else {
-			// For legacy notes, check content field
+
 			if (!editedNote.content.trim()) {
 				toast.error("Content is required");
 				return;
@@ -118,7 +118,7 @@ const NoteView = () => {
 		try {
 			setUpdateLoading(true);
 
-			// Prepare the update data
+
 			const updateData = {
 				title: editedNote.title,
 				folder: editedNote.folder,
@@ -126,10 +126,10 @@ const NoteView = () => {
 			};
 
 			if (note?.primaryLanguage) {
-				// For notes with primaryLanguage, include both language contents
+
 				updateData.englishNoteContent = editedNote.englishNoteContent;
 				updateData.hindiNoteContent = editedNote.hindiNoteContent;
-				// Determine which language the user is editing
+
 				if (
 					selectedLanguage === "english" &&
 					editedNote.englishNoteContent &&
@@ -144,7 +144,7 @@ const NoteView = () => {
 					updateData.primaryLanguage = "hindi";
 				}
 			} else {
-				// For legacy notes, use content field
+
 				updateData.content = editedNote.content;
 			}
 
@@ -215,7 +215,7 @@ const NoteView = () => {
 		});
 	};
 
-	// Enhanced renderNoteContent function with better formatting support
+
 	const renderNoteContent = (content) => {
 		if (!content) return <div className="text-muted">No content available</div>;
 
@@ -223,12 +223,12 @@ const NoteView = () => {
 		return lines.map((line, idx) => {
 			const trimmed = line.trim();
 
-			// Handle empty lines
+
 			if (!trimmed) {
 				return <div key={idx} style={{ height: "1em" }}></div>;
 			}
 
-			// Handle Markdown headers
+
 			if (/^#{1,6}\s/.test(trimmed)) {
 				const headerMatch = trimmed.match(/^(#{1,6})\s+(.*)$/);
 				if (headerMatch) {
@@ -295,7 +295,7 @@ const NoteView = () => {
 				}
 			}
 
-			// If the whole line is wrapped in **...**
+
 			if (/^\*\*.*\*\*$/.test(trimmed)) {
 				return (
 					<div
@@ -316,13 +316,13 @@ const NoteView = () => {
 				);
 			}
 
-			// Handle lines that start with **• as special bullet points
+
 			if (/^\*\*•/.test(trimmed)) {
 				const bulletContent = trimmed
 					.replace(/^\*\*•/, "")
 					.replace(/\*\*$/, "")
 					.trim();
-				// Split by : to separate the term and definition
+
 				const colonIndex = bulletContent.indexOf(":");
 				if (colonIndex > -1) {
 					const term = bulletContent.substring(0, colonIndex).trim();
@@ -384,7 +384,7 @@ const NoteView = () => {
 				}
 			}
 
-			// Handle lines that start with - or * as bullet points
+
 			if (/^[-*]\s/.test(trimmed)) {
 				const bulletContent = trimmed.replace(/^[-*]\s/, "");
 				const parts = renderInlineBoldText(bulletContent);
@@ -412,7 +412,7 @@ const NoteView = () => {
 				);
 			}
 
-			// Handle numbered lists
+
 			if (/^\d+\.\s/.test(trimmed)) {
 				const numberMatch = trimmed.match(/^(\d+)\.\s(.*)$/);
 				if (numberMatch) {
@@ -444,7 +444,7 @@ const NoteView = () => {
 				}
 			}
 
-			// Regular lines with inline bold formatting
+
 			const parts = renderInlineBoldText(line);
 			return (
 				<div
@@ -461,7 +461,7 @@ const NoteView = () => {
 		});
 	};
 
-	// Helper function to handle inline bold text within a line
+
 	const renderInlineBoldText = (text) => {
 		const parts = [];
 		let lastIndex = 0;
@@ -469,12 +469,12 @@ const NoteView = () => {
 		let match;
 
 		while ((match = regex.exec(text)) !== null) {
-			// Add text before the bold part
+
 			if (match.index > lastIndex) {
 				parts.push(text.slice(lastIndex, match.index));
 			}
 
-			// Add the bold part
+
 			parts.push(
 				<strong
 					key={`bold-${match.index}`}
@@ -490,7 +490,7 @@ const NoteView = () => {
 			lastIndex = match.index + match[0].length;
 		}
 
-		// Add remaining text after the last bold part
+
 		if (lastIndex < text.length) {
 			parts.push(text.slice(lastIndex));
 		}
@@ -498,7 +498,7 @@ const NoteView = () => {
 		return parts.length ? parts : text;
 	};
 
-	// Get the content to display based on language selection
+
 	const getContentToDisplay = () => {
 		if (note?.primaryLanguage && selectedLanguage) {
 			return selectedLanguage === "english"
@@ -625,9 +625,8 @@ const NoteView = () => {
 													});
 												}
 											}}
-											placeholder={`Enter your note content in ${
-												selectedLanguage === "english" ? "English" : "Hindi"
-											}`}
+											placeholder={`Enter your note content in ${selectedLanguage === "english" ? "English" : "Hindi"
+												}`}
 											disabled={updateLoading}
 											style={{ lineHeight: "1.8", fontSize: "1.1rem" }}
 										/>

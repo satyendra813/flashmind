@@ -78,7 +78,6 @@ exports.changePassword = async (req, res) => {
 	}
 };
 
-// Admin: Get all users
 exports.getAllUsers = async (req, res) => {
 	try {
 		const users = await User.find({}, "-passwordHash");
@@ -88,7 +87,6 @@ exports.getAllUsers = async (req, res) => {
 	}
 };
 
-// Admin: Get a single user by ID
 exports.getUserById = async (req, res) => {
 	try {
 		const user = await User.findById(req.params.id, "-passwordHash");

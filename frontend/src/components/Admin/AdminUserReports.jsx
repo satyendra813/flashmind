@@ -71,14 +71,14 @@ const AdminUserReports = () => {
 		setReportError("");
 		setUserReport(null);
 		try {
-			// Fetch user info from auth-service
+
 			const userRes = await axios.get(`/auth/admin/users/${userId}`, {
 				headers: {
 					Authorization: `Bearer ${localStorage.getItem("token")}`,
 				},
 			});
 			setSelectedUser(userRes.data);
-			// Fetch report from content-service
+
 			const reportRes = await axios.get(
 				`/content/admin/users/${userId}/report`,
 				{
