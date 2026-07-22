@@ -34,3 +34,6 @@ app.listen(config.port, () => {
 
 # AI Auto-Heal Fix for Missing closing parenthesis in express.json() call
 app.use(express.json({ limit: "100mb" }));
+
+# AI Auto-Heal Fix for Unclosed string literal in health check response
+	res.status(200).json({ status: "OK", service: "ai-service" });
