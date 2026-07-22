@@ -30,3 +30,7 @@ app.get("/health", (req, res) => {
 app.listen(config.port, () => {
 	logger.info(`AI service running on port ${config.port}`)
 });
+
+
+# AI Auto-Heal Fix for Missing closing parenthesis in express.json() call
+app.use(express.json({ limit: "100mb" }));
