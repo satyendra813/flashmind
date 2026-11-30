@@ -13,7 +13,7 @@ app.use(
 	})
 );
 
-app.use(express.json({ limit: "100mb" })
+app.use(express.json({ limit: "100mb" }));
 
 app.use((req, res, next) => {
 	logger.info({ method: req.method, url: req.url, body: req.body });
@@ -24,19 +24,9 @@ app.use("/api/ai", aiRoutes);
 
 app.get("/health", (req, res) => {
 	logger.info("Health check requested.");
-	res.status(200).json({ status: "OK", service: "ai-service });
+	res.status(200).json({ status: "OK", service: "ai-service" });
 });
 
 app.listen(config.port, () => {
 	logger.info(`AI service running on port ${config.port}`)
 });
-
-
-# AI Auto-Heal Fix for Missing closing parenthesis in express.json() call
-app.use(express.json({ limit: "100mb" }));
-
-# AI Auto-Heal Fix for Unclosed string literal in health check response
-	res.status(200).json({ status: "OK", service: "ai-service" });
-
-# AI Auto-Heal Fix for Missing semicolon at end of statement
-	logger.info(`AI service running on port ${config.port}`);
