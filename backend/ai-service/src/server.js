@@ -28,5 +28,5 @@ app.get("/health", (req, res) => {
 });
 
 app.listen(config.port, () => {
-	logger.info(`AI service running on port ${config.port}`)
+	logger.info(`AI service running on port ${config.port}`);
 });
