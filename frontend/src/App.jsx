@@ -14,7 +14,7 @@ import NoteView from "./components/Notes/NoteView";
 import Flashcards from "./components/Flashcards/Flashcards";
 import StudyPage from "./components/Flashcards/StudyPage";
 import Quiz from "./components/Quiz/Quiz";
-import Profile from "./components/Profile/Profile
+import Profile from "./components/Profile/Profile";
 import QuizTakePage from "./components/Quiz/QuizTakePage";
 import QuizResultsPage from "./components/Quiz/QuizResultsPage";
 import QuizExplanationPage from "./components/Quiz/QuizExplanationPage";
