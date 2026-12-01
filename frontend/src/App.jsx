@@ -62,7 +62,7 @@ function AdminRoute({ children }) {
 		return (
 			<div className="d-flex justify-content-center align-items-center min-vh-100">
 				<div className="spinner-border text-primary" role="status">
-					<span className="visually-hidden">Loading...</span>
+					<span class="visually-hidden">Loading...</span>
 				</div>
 			</div>
 		);
@@ -79,9 +79,9 @@ function AppContent() {
 
 	if (loading) {
 		return (
-			<div className="d-flex justify-content-center align-items-center min-vh-100">
+			<div class="d-flex justify-content-center align-items-center min-vh-100">
 				<div className="spinner-border text-primary" role="status">
-					<span className="visually-hidden">Loading...</span>
+					<span class="visually-hidden">Loading...</span>
 				</div>
 			</div>
 		);
