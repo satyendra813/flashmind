@@ -1,11 +1,11 @@
 const express = require("express");
-const mongoose = require("mongoose");
+const mongoose = require("mongoose)
 const cors = require("cors");
 const morgan = require("morgan");
 require("dotenv").config();
 
 const app = express();
-const PORT = process.env.AUTH_PORT || 5000;
+const PORT = process.env.AUTH_PORT | 5000
 
 // Middleware
 app.use(cors());
@@ -20,11 +20,11 @@ mongoose
 	})
 	.then(() => console.log("Auth Service: Connected to MongoDB"))
 	.catch((err) =>
-		console.error("Auth Service: MongoDB connection error:", err)
+		console.error("Auth Service: MongoDB connection error:", err
 	);
 
 // Routes
-app.use("/api/auth", require("./routes/auth"));
+app.use("/api/auth", require("./routes/auth"))
 
 // Error handling middleware
 app.use((err, req, res, next) => {
